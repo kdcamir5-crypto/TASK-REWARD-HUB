@@ -83,6 +83,41 @@
 .project.user-task-project{cursor:pointer}
 @media(min-width:500px){.user-task-support{right:calc((100vw - 430px)/2 + 18px)}}
 
+
+/* Wallet > Withdraw page */
+.withdraw-page{background:#f3f4f8;min-height:calc(100vh - 69px);padding-bottom:24px}
+.withdraw-head{height:104px;background:linear-gradient(110deg,#1a4bd8,#1d56e8);border-radius:0 0 26px 26px;color:#fff;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 5px 13px #163c9a25}
+.withdraw-head .back{top:18px;left:16px}
+.withdraw-heading{font-size:22px;font-weight:900;line-height:1.15}.withdraw-sub{font-size:12px;font-weight:650;color:#e7edff;margin-top:4px}
+.withdraw-brand{position:absolute;right:17px;top:17px;width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:#ffffff24;border:2px solid #ffffffa8;box-shadow:0 0 0 3px #ffffff22;font-size:21px}
+.withdraw-content{padding:0 15px 25px}
+.withdraw-balance{height:119px;margin:14px 0 17px;border-radius:20px;background:linear-gradient(115deg,#5b21b6,#7c3aed);color:#fff;padding:19px 17px;position:relative;overflow:hidden;box-shadow:0 8px 17px #5b21b638}
+.withdraw-balance:after{content:"";position:absolute;width:145px;height:145px;border-radius:50%;right:-30px;top:-48px;background:#ffffff12}
+.withdraw-balance small{font-size:12px;font-weight:700;color:#eee5ff}.withdraw-balance strong{display:block;font-size:29px;font-weight:950;margin-top:5px;line-height:1.2}
+.withdraw-money-art{position:absolute;right:14px;top:20px;font-size:49px;filter:drop-shadow(0 5px 4px #32106b80)}
+.withdraw-section-title{font-size:14px;font-weight:850;color:#394150;margin:0 0 10px}
+.withdraw-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}
+.withdraw-method{min-width:0;min-height:76px;border:1.5px solid #e7e8ef;border-radius:16px;background:#fff;padding:10px 8px;display:flex;align-items:center;gap:8px;text-align:left;box-shadow:0 3px 9px #1c25400a}
+.withdraw-method.selected{border:2px solid #5b21b6;box-shadow:0 4px 12px #5b21b61c}
+.method-icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#fff0f6;display:grid;place-items:center;color:#d81b70;font-size:23px;font-weight:900}
+.withdraw-method.recharge .method-icon{background:#eaf2ff;color:#3267d8}
+.method-copy{min-width:0}.method-copy strong{display:block;font-size:12px;color:#202638;font-weight:900;line-height:1.25}.method-copy small{display:block;font-size:10px;color:#7b8495;margin-top:4px;white-space:nowrap}
+.withdraw-form-card{background:#fff;border-radius:22px;padding:17px 14px 15px;box-shadow:0 5px 15px #20284a0d}
+.withdraw-label{display:block;font-size:13px;font-weight:800;color:#293044;margin:0 0 7px}
+.withdraw-input-wrap{height:48px;border-radius:14px;background:#eef0f6;display:flex;align-items:center;gap:10px;padding:0 13px;margin-bottom:14px;color:#8790a2}
+.withdraw-input-wrap span{font-size:18px;flex:0 0 auto}.withdraw-input-wrap input{border:0;outline:0;background:transparent;width:100%;height:100%;font:500 13px Inter,system-ui,sans-serif;color:#202638}
+.withdraw-input-wrap input::placeholder{color:#929bad;opacity:1}
+.withdraw-package-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.withdraw-package{min-height:100px;border:1.5px solid #e4e5ed;border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 4px;box-shadow:0 3px 9px #1d24400a}
+.withdraw-package.selected{border:2px solid #5b21b6;background:#faf7ff;box-shadow:0 4px 12px #5b21b61b}
+.withdraw-package strong{font-size:21px;line-height:1.1;font-weight:950;color:#24133f}.withdraw-package .fee{font-size:11px;font-weight:750;color:#ed8a24}.withdraw-package .get{font-size:11px;font-weight:900;color:#15945a}
+.withdraw-help{font-size:10px;color:#8b93a3;margin:9px 1px 13px}
+.withdraw-submit{height:52px;width:100%;border-radius:999px;background:linear-gradient(110deg,#5b21b6,#7c3aed);color:#fff;font-size:15px;font-weight:900;box-shadow:0 7px 15px #6425c13d}
+.withdraw-build{text-align:center;font-size:10px;color:#a0a5b2;margin-top:11px}
+.withdraw-support{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 18px),18px);bottom:84px;width:52px;height:52px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:29px}
+@media(max-width:360px){.withdraw-method{padding:8px 6px;gap:6px}.method-icon{width:36px;height:36px;flex-basis:36px}.method-copy strong{font-size:11px}.method-copy small{font-size:9px}.withdraw-content{padding-left:12px;padding-right:12px}}
+@media(min-width:500px){.withdraw-support{right:calc((100vw - 430px)/2 + 18px)}}
+
 </style>
 </head>
 <body>
@@ -103,10 +138,42 @@
 </section>
 <section class="page" id="wallet">
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Wallet</div><div class="page-sub">Your balance & earnings</div></div><button class="round-btn" style="position:absolute;right:17px" onclick="toast('লেনদেনের ইতিহাস এখনো সংযুক্ত হয়নি')">◷</button></header>
-<div class="wallet-content"><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="toast('উত্তোলন ব্যবস্থা পরবর্তী ধাপে যুক্ত হবে')">▣　Withdraw</button><button onclick="toast('লেনদেনের ইতিহাস পরবর্তী ধাপে যুক্ত হবে')">◴　History</button></div></div>
-<div class="wallet-tools"><div class="tool" onclick="toast('Withdraw ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">💸</div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="toast('Spin ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="toast('Refer ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">♧</div><b>Refer</b><small>Earn bonus</small></div><div class="tool" onclick="toast('Leaderboard পরে যুক্ত হবে')"><div class="tool-icon">🏆</div><b>Leaderboard</b><small>Top 10</small></div></div>
+<div class="wallet-content"><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="go('withdraw')">▣　Withdraw</button><button onclick="toast('লেনদেনের ইতিহাস পরবর্তী ধাপে যুক্ত হবে')">◴　History</button></div></div>
+<div class="wallet-tools"><div class="tool" onclick="go('withdraw')"><div class="tool-icon">💸</div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="toast('Spin ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="toast('Refer ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">♧</div><b>Refer</b><small>Earn bonus</small></div><div class="tool" onclick="toast('Leaderboard পরে যুক্ত হবে')"><div class="tool-icon">🏆</div><b>Leaderboard</b><small>Top 10</small></div></div>
 <div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="toast('সব লেনদেন পরে দেখানো হবে');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini">♟</div><span>Total Refer Salary</span><strong>0 Taka　›››</strong></div><div class="earning-card"><div class="mini">♙</div><span>Salary System</span><strong>0/50 Refer　›››</strong></div><div class="earning-card"><div class="mini">▣</div><span>Today's Earnings</span><strong>0 Taka　›››</strong></div><div class="earning-card"><div class="mini">▦</div><span>Yesterday's Earnings</span><strong>0 Taka　›››</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
+
+<section class="page" id="withdraw">
+<div class="withdraw-page">
+<header class="withdraw-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="withdraw-heading">Withdraw</div><div class="withdraw-sub">Cash out to bKash</div></div><div class="withdraw-brand" aria-hidden="true">৳</div></header>
+<div class="withdraw-content">
+<div class="withdraw-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="withdraw-money-art">👛🪙</span></div>
+<div class="withdraw-section-title">Payment Method</div>
+<div class="withdraw-methods">
+<button type="button" class="withdraw-method selected" data-method="bkash" onclick="selectWithdrawMethod('bkash')"><span class="method-icon">ব</span><span class="method-copy"><strong>bKash</strong><small>Personal</small></span></button>
+<button type="button" class="withdraw-method recharge" data-method="recharge" onclick="selectWithdrawMethod('recharge')"><span class="method-icon">▣↗</span><span class="method-copy"><strong>Mobile Recharge</strong><small>GP / Robi / Airtel</small></span></button>
+</div>
+<div class="withdraw-form-card">
+<label class="withdraw-label" for="withdraw-name">Your Name</label>
+<div class="withdraw-input-wrap"><span>♙</span><input id="withdraw-name" type="text" autocomplete="name" placeholder="Enter your name"></div>
+<label class="withdraw-label" id="withdraw-number-label" for="withdraw-number">bKash Number</label>
+<div class="withdraw-input-wrap"><span>☎</span><input id="withdraw-number" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXXX" maxlength="11"></div>
+<div class="withdraw-label">Select Package</div>
+<div class="withdraw-package-grid" id="withdraw-package-grid">
+<button type="button" class="withdraw-package" data-package="220" onclick="selectWithdrawPackage('220')"><strong>৳220</strong><span class="fee">Fee ৳20</span><span class="get">You get ৳200</span></button>
+<button type="button" class="withdraw-package" data-package="260" onclick="selectWithdrawPackage('260')"><strong>৳260</strong><span class="fee">Fee ৳60</span><span class="get">You get ৳250</span></button>
+<button type="button" class="withdraw-package" data-package="550" onclick="selectWithdrawPackage('550')"><strong>৳550</strong><span class="fee">Fee ৳20</span><span class="get">You get ৳530</span></button>
+<button type="button" class="withdraw-package" data-package="640" onclick="selectWithdrawPackage('640')"><strong>৳640</strong><span class="fee">Fee ৳40</span><span class="get">You get ৳600</span></button>
+</div>
+<div class="withdraw-help">Select a withdraw package</div>
+<button class="withdraw-submit" type="button" onclick="submitWithdrawRequest()">Withdraw Now</button>
+<div class="withdraw-build">Build 07-Nov-12:55</div>
+</div>
+</div>
+<button class="withdraw-support" aria-label="Customer support" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')">👩🏻‍💼</button>
+</div>
+</section>
+
 <section class="page" id="usertask">
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">User Task</div><div class="page-sub">জয়েন করুন, বোনাস নিন</div></div></header>
 <div class="user-task-content"><div class="user-task-panel">
@@ -149,7 +216,11 @@
 <div class="toast" id="toast"></div>
 </div>
 <script>
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=page==='usertask'?'home':page;document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));window.scrollTo({top:0,behavior:'instant'});}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(page==='withdraw'?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));window.scrollTo({top:0,behavior:'instant'});}
+let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
+function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='recharge'){label.textContent='Mobile Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Mobile recharge to GP / Robi / Airtel';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
+function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
+function submitWithdrawRequest(){const name=document.getElementById('withdraw-name').value.trim();const number=document.getElementById('withdraw-number').value.trim();if(!name){toast('আপনার নাম লিখুন');return;}if(!/^01[3-9]\\d{8}$/.test(number)){toast('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন');return;}if(!selectedWithdrawPackage){toast('একটি প্যাকেজ নির্বাচন করুন');return;}toast('Withdraw request demo — আসল পেমেন্ট সিস্টেম এখনো সংযুক্ত নয়');}
 let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 const list=document.getElementById('ad-list');for(let i=1;i<=30;i++){const row=document.createElement('div');row.className='ad-row';row.innerHTML='<div class="globe">◎</div><div class="ad-info"><strong>Ad '+i+'</strong><span>Watch 15 seconds</span></div><button class="earn-btn" type="button">+1 Taka</button>';row.querySelector('button').addEventListener('click',()=>toast('বিজ্ঞাপন দেখার সিস্টেম এখনো সংযুক্ত করা হয়নি'));list.appendChild(row)}
 </script>
