@@ -197,7 +197,6 @@
 #global-support-widget .gs-action{width:53px;height:53px;min-width:53px;min-height:53px;border-width:2px;color:#fff;opacity:0;transform:translateY(12px) scale(.72);visibility:hidden;transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility .2s}
 #global-support-widget .gs-whatsapp{background:#25d366}
 #global-support-widget .gs-telegram{background:#2aabee}
-#global-support-widget .gs-close{background:#f05a28;font-size:31px;line-height:1;font-weight:500}
 #global-support-widget .gs-action svg{width:25px;height:25px;display:block;fill:#fff}
 #global-support-widget.is-open .gs-action{opacity:1;transform:translateY(0) scale(1);visibility:visible}
 #global-support-widget .gs-avatar:focus-visible,#global-support-widget .gs-action:focus-visible{outline:3px solid #facc15;outline-offset:3px}
@@ -330,7 +329,7 @@
 <button class="profile-row" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon support">♧</span><span class="menu-copy"><strong>Customer Support</strong><span>Get help and contact us</span></span><span class="menu-arrow">›</span></button>
 </div>
 </div>
-<div class="social-floats"><button class="yt" onclick="toast('YouTube লিংক পরবর্তী ধাপে যুক্ত হবে')">▶</button><button class="tg" onclick="toast('Telegram লিংক পরবর্তী ধাপে যুক্ত হবে')">➤</button><button class="hide" onclick="this.parentElement.style.display='none'">×</button></div>
+
 </section>
 <nav class="bottom-nav"><button class="nav-item active" data-page="home" onclick="go('home')"><span class="nav-icon">⌂</span>Home</button><button class="nav-item" data-page="ads" onclick="go('ads')"><span class="nav-icon">▣</span>Ads</button><button class="nav-item" data-page="wallet" onclick="go('wallet')"><span class="nav-icon">▰</span>Wallet</button><button class="nav-item" data-page="microjob" onclick="go('microjob')"><span class="nav-icon">▣</span>Micro Job</button><button class="nav-item" data-page="profile" onclick="go('profile')"><span class="nav-icon">♟</span>Profile</button></nav>
 
@@ -341,7 +340,7 @@
  <button class="gs-action gs-telegram" type="button" aria-label="Contact on Telegram" title="Telegram" onclick="openSupportContact('telegram')">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.44 2.62a1.5 1.5 0 0 0-1.55-.22L2.1 9.82a1.5 1.5 0 0 0 .1 2.83l4.83 1.62 1.8 5.55a1.5 1.5 0 0 0 2.66.42l2.7-3.63 4.72 3.47a1.5 1.5 0 0 0 2.36-.91l3.02-14.9a1.5 1.5 0 0 0-.85-1.65ZM9.2 13.72l9.42-7.2-7.34 8.72-.3 3.03-1.78-4.55Zm2.96 5.15.23-2.23 2.02-1.8 3.87 2.85-6.12 1.18Z"/></svg>
  </button>
- <button class="gs-action gs-close" type="button" aria-label="Close support menu" title="Close" onclick="toggleGlobalSupport(false)">×</button>
+
  <button class="gs-avatar" type="button" aria-label="Open support menu" aria-expanded="false" aria-controls="global-support-widget" onclick="toggleGlobalSupport()">
   <img src="https://images.unsplash.com/photo-1590650153855-d9e808231d41?auto=format&fit=crop&w=160&h=160&q=85" alt="Customer support agent wearing a headset" onerror="this.onerror=null;this.src='https://i.pravatar.cc/160?img=47'">
  </button>
