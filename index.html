@@ -188,6 +188,22 @@
 .lb-empty-note{font-size:10px;color:#9ca3af;margin-top:10px}
 @media(max-width:360px){.lb-content{padding-left:11px;padding-right:11px}.lb-total{font-size:26px}.lb-name{font-size:10px}.lb-balance{font-size:11px}.lb-avatar{width:51px;height:51px}.lb-person.first .lb-avatar{width:62px;height:62px}}
 
+
+/* Global floating support widget — available on every app page */
+#global-support-widget{position:fixed;z-index:9999;right:max(calc((100vw - 430px)/2 + 14px),14px);bottom:78px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#global-support-widget button{pointer-events:auto;width:56px;height:56px;min-width:56px;min-height:56px;aspect-ratio:1/1;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.16);cursor:pointer; -webkit-tap-highlight-color:transparent}
+#global-support-widget .gs-avatar{overflow:hidden;background:#fff;transition:transform .22s ease,opacity .22s ease}
+#global-support-widget .gs-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+#global-support-widget .gs-action{width:53px;height:53px;min-width:53px;min-height:53px;border-width:2px;color:#fff;opacity:0;transform:translateY(12px) scale(.72);visibility:hidden;transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility .2s}
+#global-support-widget .gs-whatsapp{background:#25d366}
+#global-support-widget .gs-telegram{background:#2aabee}
+#global-support-widget .gs-close{background:#f05a28;font-size:31px;line-height:1;font-weight:500}
+#global-support-widget .gs-action svg{width:25px;height:25px;display:block;fill:#fff}
+#global-support-widget.is-open .gs-action{opacity:1;transform:translateY(0) scale(1);visibility:visible}
+#global-support-widget .gs-avatar:focus-visible,#global-support-widget .gs-action:focus-visible{outline:3px solid #facc15;outline-offset:3px}
+@media(max-width:360px){#global-support-widget{right:11px;bottom:76px}#global-support-widget button{width:52px;height:52px;min-width:52px;min-height:52px}#global-support-widget .gs-action{width:50px;height:50px;min-width:50px;min-height:50px}}
+@media(min-width:500px){#global-support-widget{bottom:90px}}
+
 </style>
 </head>
 <body>
@@ -317,9 +333,31 @@
 <div class="social-floats"><button class="yt" onclick="toast('YouTube লিংক পরবর্তী ধাপে যুক্ত হবে')">▶</button><button class="tg" onclick="toast('Telegram লিংক পরবর্তী ধাপে যুক্ত হবে')">➤</button><button class="hide" onclick="this.parentElement.style.display='none'">×</button></div>
 </section>
 <nav class="bottom-nav"><button class="nav-item active" data-page="home" onclick="go('home')"><span class="nav-icon">⌂</span>Home</button><button class="nav-item" data-page="ads" onclick="go('ads')"><span class="nav-icon">▣</span>Ads</button><button class="nav-item" data-page="wallet" onclick="go('wallet')"><span class="nav-icon">▰</span>Wallet</button><button class="nav-item" data-page="microjob" onclick="go('microjob')"><span class="nav-icon">▣</span>Micro Job</button><button class="nav-item" data-page="profile" onclick="go('profile')"><span class="nav-icon">♟</span>Profile</button></nav>
+
+<div id="global-support-widget" aria-label="Support contacts">
+ <button class="gs-action gs-whatsapp" type="button" aria-label="Contact on WhatsApp" title="WhatsApp" onclick="openSupportContact('whatsapp')">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.1 0C5.55 0 .22 5.33.22 11.88c0 2.1.55 4.15 1.6 5.96L.12 24l6.31-1.65a11.9 11.9 0 0 0 5.67 1.44h.01c6.55 0 11.88-5.33 11.88-11.88 0-3.17-1.23-6.15-3.47-8.43ZM12.1 21.77h-.01a9.88 9.88 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.65-.24-.38a9.84 9.84 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89a9.82 9.82 0 0 1 7 2.9 9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.88-9.9 9.88Zm5.43-7.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.09 4.49.71.31 1.26.5 1.69.64.71.23 1.36.2 1.87.12.57-.08 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>
+ </button>
+ <button class="gs-action gs-telegram" type="button" aria-label="Contact on Telegram" title="Telegram" onclick="openSupportContact('telegram')">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.44 2.62a1.5 1.5 0 0 0-1.55-.22L2.1 9.82a1.5 1.5 0 0 0 .1 2.83l4.83 1.62 1.8 5.55a1.5 1.5 0 0 0 2.66.42l2.7-3.63 4.72 3.47a1.5 1.5 0 0 0 2.36-.91l3.02-14.9a1.5 1.5 0 0 0-.85-1.65ZM9.2 13.72l9.42-7.2-7.34 8.72-.3 3.03-1.78-4.55Zm2.96 5.15.23-2.23 2.02-1.8 3.87 2.85-6.12 1.18Z"/></svg>
+ </button>
+ <button class="gs-action gs-close" type="button" aria-label="Close support menu" title="Close" onclick="toggleGlobalSupport(false)">×</button>
+ <button class="gs-avatar" type="button" aria-label="Open support menu" aria-expanded="false" aria-controls="global-support-widget" onclick="toggleGlobalSupport()">
+  <img src="https://images.unsplash.com/photo-1590650153855-d9e808231d41?auto=format&fit=crop&w=160&h=160&q=85" alt="Customer support agent wearing a headset" onerror="this.onerror=null;this.src='https://i.pravatar.cc/160?img=47'">
+ </button>
+</div>
+
 <div class="toast" id="toast"></div>
 </div>
 <script>
+
+/* Replace these two values with your own official support links. */
+const WHATSAPP_URL='https://wa.me/8801XXXXXXXXX';
+const TELEGRAM_URL='https://t.me/YourSupportUsername';
+function toggleGlobalSupport(force){const root=document.getElementById('global-support-widget');if(!root)return;const open=typeof force==='boolean'?force:!root.classList.contains('is-open');root.classList.toggle('is-open',open);const avatar=root.querySelector('.gs-avatar');if(avatar)avatar.setAttribute('aria-expanded',String(open));}
+function openSupportContact(channel){const url=channel==='whatsapp'?WHATSAPP_URL:TELEGRAM_URL;const placeholder=url.includes('XXXXXXXXX')||url.includes('YourSupportUsername');if(placeholder){toast(channel==='whatsapp'?'কোডে WHATSAPP_URL-এ আপনার নম্বর বসান':'কোডে TELEGRAM_URL-এ আপনার ইউজারনেম বসান');return;}window.open(url,'_blank','noopener,noreferrer');}
+document.addEventListener('keydown',function(event){if(event.key==='Escape')toggleGlobalSupport(false);});
+
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','leaderboard'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='leaderboard')renderLeaderboard();window.scrollTo({top:0,behavior:'instant'});}
 let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
 function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='recharge'){label.textContent='Mobile Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Mobile recharge to GP / Robi / Airtel';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
