@@ -25,7 +25,44 @@
 .placeholder{padding:24px 16px}.placeholder-card{background:#fff;border-radius:18px;padding:25px;text-align:center;color:#697891}
 .toast{position:fixed;z-index:30;left:50%;bottom:88px;transform:translate(-50%,20px);background:#17233c;color:#fff;border-radius:22px;padding:10px 16px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(min-width:500px){body{padding:12px 0}.app{min-height:calc(100vh - 24px);border-radius:16px}.bottom-nav{bottom:12px;border-radius:0 0 16px 16px}}
-</style>
+
+/* Micro Job and Profile reference layouts */
+.micro-content{padding:14px 15px 28px;background:#f4f6f9;min-height:calc(100vh - 151px)}
+.job-card{height:88px;background:#fff;border-radius:19px;margin-bottom:13px;padding:0 12px;display:flex;align-items:center;gap:11px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.job-app-icon{width:59px;height:59px;flex:0 0 59px;border-radius:15px;display:grid;place-items:center;font-size:30px;background:linear-gradient(145deg,#e7f5ff,#c9e8ff);box-shadow:inset 0 0 0 1px #dcebf8}
+.job-card:nth-child(2) .job-app-icon{background:linear-gradient(145deg,#fff1df,#ffe0b8)}
+.job-card:nth-child(3) .job-app-icon{background:linear-gradient(145deg,#f0e8ff,#dcd0ff)}
+.job-card:nth-child(4) .job-app-icon{background:linear-gradient(145deg,#e4fff1,#c9f5dc)}
+.job-card:nth-child(5) .job-app-icon{background:linear-gradient(145deg,#ffe9ef,#ffd1dd)}
+.job-info{min-width:0;flex:1}
+.job-info strong{display:block;font-size:13px;font-weight:800;color:#1e242b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job-info span{display:block;font-size:11px;color:#6c757d;margin-top:6px}
+.job-reward{flex:0 0 auto;min-width:76px;height:39px;padding:0 12px;border-radius:999px;background:#1fa063;color:#fff;font-size:13px;font-weight:850;box-shadow:0 4px 10px #1fa06330}
+.support-float{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 18px),18px);bottom:84px;width:54px;height:54px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:31px}
+.profile-head{height:264px;background:linear-gradient(125deg,#1a4bd8,#1d56e8);border-radius:0 0 27px 27px;color:#fff;position:relative;text-align:center;padding:15px 16px 25px;box-shadow:0 5px 13px #163c9a25}
+.profile-head .back{top:17px}
+.profile-title{font-size:22px;font-weight:900;padding-top:1px}
+.profile-avatar-wrap{width:94px;height:94px;border-radius:50%;background:#f0e8dc;border:4px solid #f4f0e9;margin:17px auto 8px;position:relative;display:grid;place-items:center;box-shadow:0 4px 10px #092c8a45}
+.profile-avatar{font-size:48px;line-height:1}
+.camera-badge{position:absolute;right:-2px;bottom:0;width:27px;height:27px;border-radius:50%;background:#20a66b;border:3px solid #fff;display:grid;place-items:center;font-size:12px}
+.profile-name{font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:900;letter-spacing:1.3px;text-shadow:0 1px 2px #092c8a50}
+.profile-id{font-size:12px;font-weight:700;margin-top:3px;color:#e7edff}
+.profile-content{padding:0 15px 28px;background:#f3f5f8;min-height:calc(100vh - 150px)}
+.profile-balance{height:83px;position:relative;margin:-1px 0 14px;background:#fff;border-radius:18px;box-shadow:0 4px 12px rgba(0,0,0,.05);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.profile-balance strong{font-size:27px;font-weight:900;color:#111827;line-height:1.15}
+.profile-balance span{font-size:12px;color:#6b7280;margin-top:3px}
+.profile-menu{background:#fff;border-radius:18px;padding:3px 13px;box-shadow:0 4px 13px rgba(0,0,0,.045);border:1px solid #f0f2f5}
+.profile-row{width:100%;height:72px;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border-bottom:1px solid #eef1f5;padding:0 1px}
+.profile-row:last-child{border-bottom:0}
+.menu-icon{width:43px;height:43px;flex:0 0 43px;border-radius:12px;display:grid;place-items:center;font-size:21px;font-weight:800}
+.menu-icon.edit{background:#eef2ff;color:#5145cd}.menu-icon.withdraw{background:#fce7f3;color:#db2777}.menu-icon.history{background:#e6f7ee;color:#15945a}.menu-icon.refer{background:#ebf3ff;color:#2563eb}.menu-icon.leader{background:#fff1e6;color:#ea7a24}.menu-icon.support{background:#edf4fa;color:#3977a8}
+.menu-copy{min-width:0;flex:1}.menu-copy strong{display:block;font-size:13px;color:#1f2937;font-weight:800}.menu-copy span{display:block;font-size:11px;color:#6b7280;margin-top:4px}
+.menu-arrow{font-size:24px;color:#aeb7c4;font-weight:400;padding-right:3px}
+.social-floats{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 17px),17px);bottom:83px;display:flex;flex-direction:column;gap:9px}
+.social-floats button{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:21px;font-weight:900;box-shadow:0 3px 10px #15284a30}
+.social-floats .yt{background:#dc2626}.social-floats .tg{background:#2aabee}.social-floats .hide{background:#f05a28}
+@media(min-width:500px){.support-float,.social-floats{right:calc((100vw - 430px)/2 + 18px)}}
+\n</style>
 </head>
 <body>
 <div class="app">
@@ -49,8 +86,32 @@
 <div class="wallet-tools"><div class="tool" onclick="toast('Withdraw ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">💸</div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="toast('Spin ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="toast('Refer ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">♧</div><b>Refer</b><small>Earn bonus</small></div><div class="tool" onclick="toast('Leaderboard পরে যুক্ত হবে')"><div class="tool-icon">🏆</div><b>Leaderboard</b><small>Top 10</small></div></div>
 <div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="toast('সব লেনদেন পরে দেখানো হবে');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini">♟</div><span>Total Refer Salary</span><strong>0 Taka　›››</strong></div><div class="earning-card"><div class="mini">♙</div><span>Salary System</span><strong>0/50 Refer　›››</strong></div><div class="earning-card"><div class="mini">▣</div><span>Today's Earnings</span><strong>0 Taka　›››</strong></div><div class="earning-card"><div class="mini">▦</div><span>Yesterday's Earnings</span><strong>0 Taka　›››</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
-<section class="page" id="microjob"><header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Micro Job</div><div class="page-sub">Coming in next step</div></div></header><div class="placeholder"><div class="placeholder-card">Micro Job পেজের ডিজাইন পরবর্তী ধাপে তৈরি হবে।</div></div></section>
-<section class="page" id="profile"><header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Profile</div><div class="page-sub">Coming in next step</div></div></header><div class="placeholder"><div class="placeholder-card">Profile পেজের ডিজাইন পরবর্তী ধাপে তৈরি হবে।</div></div></section>
+<section class="page" id="microjob">
+<header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Micro Job</div><div class="page-sub">কাজ Done করে আয় করুন</div></div></header>
+<div class="micro-content">
+<div class="job-card"><div class="job-app-icon">💎</div><div class="job-info"><strong>Gemgali অ্যাপ ডাউনলোড করে ইনস্টল করুন</strong><span>25 / 50 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">15 Taka</button></div>
+<div class="job-card"><div class="job-app-icon">🚁</div><div class="job-info"><strong>হেলিকপ্টার গেমটি ডাউনলোড করে খেলুন</strong><span>63 / 300 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">10 Taka</button></div>
+<div class="job-card"><div class="job-app-icon">🟣</div><div class="job-info"><strong>Loop Pop অ্যাপ ডাউনলোড করে ওপেন করুন</strong><span>18 / 100 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">12 Taka</button></div>
+<div class="job-card"><div class="job-app-icon">📱</div><div class="job-info"><strong>অ্যাপস ডাউনলোড করে অ্যাকাউন্ট তৈরি করুন</strong><span>42 / 150 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">8 Taka</button></div>
+<div class="job-card"><div class="job-app-icon">🎮</div><div class="job-info"><strong>নতুন গেম ইনস্টল করে নির্দিষ্ট লেভেল সম্পন্ন করুন</strong><span>9 / 80 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">20 Taka</button></div>
+</div>
+<button class="support-float" aria-label="Customer support" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')">👩🏻‍💼</button>
+</section>
+<section class="page" id="profile">
+<header class="profile-head"><button class="back" onclick="go('home')">‹</button><div class="profile-title">Profile</div><div class="profile-avatar-wrap"><div class="profile-avatar">👤</div><span class="camera-badge">▣</span></div><div class="profile-name">ARIYAN</div><div class="profile-id">ID: 5344235725</div></header>
+<div class="profile-content">
+<div class="profile-balance"><strong>0.00</strong><span>Balance (Taka)</span></div>
+<div class="profile-menu">
+<button class="profile-row" onclick="toast('Edit Name পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon edit">✎</span><span class="menu-copy"><strong>Edit Name</strong><span>Change your profile name</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="go('wallet')"><span class="menu-icon withdraw">▣</span><span class="menu-copy"><strong>Withdraw / Wallet</strong><span>Withdraw money or view balance</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="go('wallet')"><span class="menu-icon history">◷</span><span class="menu-copy"><strong>Withdraw History</strong><span>All previous requests</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="toast('Refer Friends পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon refer">♧</span><span class="menu-copy"><strong>Refer Friends</strong><span>Earn by referring friends</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="toast('Leaderboard পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon leader">🏆</span><span class="menu-copy"><strong>Leaderboard</strong><span>View top users</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon support">♧</span><span class="menu-copy"><strong>Customer Support</strong><span>Get help and contact us</span></span><span class="menu-arrow">›</span></button>
+</div>
+</div>
+<div class="social-floats"><button class="yt" onclick="toast('YouTube লিংক পরবর্তী ধাপে যুক্ত হবে')">▶</button><button class="tg" onclick="toast('Telegram লিংক পরবর্তী ধাপে যুক্ত হবে')">➤</button><button class="hide" onclick="this.parentElement.style.display='none'">×</button></div>
+</section>
 <nav class="bottom-nav"><button class="nav-item active" data-page="home" onclick="go('home')"><span class="nav-icon">⌂</span>Home</button><button class="nav-item" data-page="ads" onclick="go('ads')"><span class="nav-icon">▣</span>Ads</button><button class="nav-item" data-page="wallet" onclick="go('wallet')"><span class="nav-icon">▰</span>Wallet</button><button class="nav-item" data-page="microjob" onclick="go('microjob')"><span class="nav-icon">▣</span>Micro Job</button><button class="nav-item" data-page="profile" onclick="go('profile')"><span class="nav-icon">♟</span>Profile</button></nav>
 <div class="toast" id="toast"></div>
 </div>
