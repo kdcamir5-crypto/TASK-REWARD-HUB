@@ -62,7 +62,28 @@
 .social-floats button{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:21px;font-weight:900;box-shadow:0 3px 10px #15284a30}
 .social-floats .yt{background:#dc2626}.social-floats .tg{background:#2aabee}.social-floats .hide{background:#f05a28}
 @media(min-width:500px){.support-float,.social-floats{right:calc((100vw - 430px)/2 + 18px)}}
-\n</style>
+\n
+.user-task-content{padding:14px 14px 30px;background:#f3f5f8;min-height:calc(100vh - 151px)}
+.user-task-panel{background:#fff9f4;border:1.5px solid #22a05b;border-radius:22px;padding:17px 12px 15px;box-shadow:0 4px 13px rgba(0,0,0,.035)}
+.instruction-icon{width:43px;height:43px;border-radius:14px;margin:0 auto 7px;display:grid;place-items:center;color:#16a34a;font-size:25px;background:#e7f8ec}
+.instruction-title{text-align:center;color:#16a34a;font-size:17px;font-weight:900;margin-bottom:7px}
+.instruction-copy{text-align:center;color:#374151;font-size:12px;line-height:1.65;padding:0 5px 13px}
+.instruction-divider{height:1px;background:#e5e7eb;margin:0 1px 14px}
+.user-task-card{background:#fff;border:1.2px solid #f5b869;border-radius:18px;padding:12px 11px 11px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,.04)}
+.user-task-top{display:flex;align-items:center;gap:9px;min-width:0}
+.user-task-logo{width:47px;height:47px;flex:0 0 47px;border-radius:12px;background:#e8f3ff;display:grid;place-items:center;font-size:25px;color:#2583cf}
+.user-task-name{min-width:0;flex:1;font-size:13px;line-height:1.35;font-weight:850;color:#1f2937}
+.user-task-reward{flex:0 0 auto;border-radius:999px;background:#dcfce7;color:#15803d;font-size:12px;font-weight:900;padding:7px 10px;white-space:nowrap}
+.user-task-meta{display:flex;justify-content:space-between;gap:8px;color:#6b7280;font-size:10px;margin:11px 1px 8px}
+.user-task-meta span{white-space:nowrap}
+.user-task-progress{height:8px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:0 1px 11px}
+.user-task-progress span{display:block;height:100%;border-radius:999px;background:#16a34a}
+.user-task-join{width:100%;height:47px;border-radius:14px;background:#1a4bd8;color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px}
+.user-task-support{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 18px),18px);bottom:84px;width:54px;height:54px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:31px}
+.project.user-task-project{cursor:pointer}
+@media(min-width:500px){.user-task-support{right:calc((100vw - 430px)/2 + 18px)}}
+
+</style>
 </head>
 <body>
 <div class="app">
@@ -72,7 +93,7 @@
 <div class="hero"><span class="hero-tag">COMPLETE & EARN MORE!</span><div class="hero-stamp">🎉</div><h1>TASK REWARD HUB</h1><h2>Another Level Task Platform</h2><p>✓ Easy Task　 ✓ Instant Earning<br>✓ Daily Bonus　 ✓ 100% Free</p><span class="hero-cta">JOIN NOW ✦</span></div>
 <div class="balance"><div class="balance-label">আপনার ব্যালেন্স</div><div class="balance-amount">৳0.00</div><span class="bonus">♟ রেফার বোনাস ৳0</span><span class="money-art">💰</span><div class="balance-actions"><button class="pill-btn" onclick="go('wallet')">▣　উত্তোলন</button><button class="pill-btn outline" onclick="go('wallet')">↻　ওয়ালেট</button></div></div>
 <div class="section-card"><div class="section-title">All Groups</div><div class="group-grid"><div class="group-item telegram" onclick="toast('Telegram লিংক পরে যুক্ত হবে')"><span class="g-icon">✈️</span>Telegram</div><div class="group-item support" onclick="toast('Support লিংক পরে যুক্ত হবে')"><span class="g-icon">👥</span>Support</div><div class="group-item facebook" onclick="toast('Facebook লিংক পরে যুক্ত হবে')"><span class="g-icon">f</span>Facebook</div><div class="group-item youtube" onclick="toast('YouTube লিংক পরে যুক্ত হবে')"><span class="g-icon">▶</span>YouTube</div></div></div>
-<div class="section-card"><div class="section-title">Our Projects</div><div class="project-grid"><div class="project"><div class="project-icon">💵</div>Task</div><div class="project"><div class="project-icon">％</div>User Task</div></div></div>
+<div class="section-card"><div class="section-title">Our Projects</div><div class="project-grid"><div class="project"><div class="project-icon">💵</div>Task</div><div class="project user-task-project" role="button" tabindex="0" onclick="go('usertask')" onkeydown="if(event.key==='Enter'||event.key===' ')go('usertask')"><div class="project-icon">％</div>User Task</div></div></div>
 </div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
 <section class="page" id="ads">
@@ -85,6 +106,18 @@
 <div class="wallet-content"><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="toast('উত্তোলন ব্যবস্থা পরবর্তী ধাপে যুক্ত হবে')">▣　Withdraw</button><button onclick="toast('লেনদেনের ইতিহাস পরবর্তী ধাপে যুক্ত হবে')">◴　History</button></div></div>
 <div class="wallet-tools"><div class="tool" onclick="toast('Withdraw ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">💸</div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="toast('Spin ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="toast('Refer ব্যবস্থা পরে যুক্ত হবে')"><div class="tool-icon">♧</div><b>Refer</b><small>Earn bonus</small></div><div class="tool" onclick="toast('Leaderboard পরে যুক্ত হবে')"><div class="tool-icon">🏆</div><b>Leaderboard</b><small>Top 10</small></div></div>
 <div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="toast('সব লেনদেন পরে দেখানো হবে');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini">♟</div><span>Total Refer Salary</span><strong>0 Taka　›››</strong></div><div class="earning-card"><div class="mini">♙</div><span>Salary System</span><strong>0/50 Refer　›››</strong></div><div class="earning-card"><div class="mini">▣</div><span>Today's Earnings</span><strong>0 Taka　›››</strong></div><div class="earning-card"><div class="mini">▦</div><span>Yesterday's Earnings</span><strong>0 Taka　›››</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
+</section>
+<section class="page" id="usertask">
+<header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">User Task</div><div class="page-sub">জয়েন করুন, বোনাস নিন</div></div></header>
+<div class="user-task-content"><div class="user-task-panel">
+<div class="instruction-icon">☷</div><div class="instruction-title">টাস্ক নির্দেশনা</div>
+<div class="instruction-copy">জয়েন বাটনে চাপুন → লিংকে যান → ৫ সেকেন্ড পর বোনাস গ্রহণ করুন। চ্যানেলে জয়েন না থাকলে বোনাস পাবেন না। একবার কমপ্লিট হলে টাস্কটি আর দেখাবে না।</div>
+<div class="instruction-divider"></div>
+<div class="user-task-card"><div class="user-task-top"><div class="user-task-logo">✈</div><div class="user-task-name">টেলিগ্রাম চ্যানেল জয়েন</div><div class="user-task-reward">৳ 5.2</div></div><div class="user-task-meta"><span>♟ লিমিট: 300 জন</span><span>কমপ্লিট: 194 জন</span></div><div class="user-task-progress"><span style="width:64.7%"></span></div><button class="user-task-join" onclick="toast('চ্যানেলের লিংক এখনো যুক্ত করা হয়নি')">↗　জয়েন</button></div>
+<div class="user-task-card"><div class="user-task-top"><div class="user-task-logo">✈</div><div class="user-task-name">টেলিগ্রাম চ্যানেল জয়েন্ট</div><div class="user-task-reward">৳ 5</div></div><div class="user-task-meta"><span>♟ লিমিট: 950 জন</span><span>কমপ্লিট: 191 জন</span></div><div class="user-task-progress"><span style="width:20.1%"></span></div><button class="user-task-join" onclick="toast('চ্যানেলের লিংক এখনো যুক্ত করা হয়নি')">↗　জয়েন</button></div>
+<div class="user-task-card"><div class="user-task-top"><div class="user-task-logo">✈</div><div class="user-task-name">টেলিগ্রাম চ্যানেল জয়েন।</div><div class="user-task-reward">৳ 5</div></div><div class="user-task-meta"><span>♟ লিমিট: 650 জন</span><span>কমপ্লিট: 185 জন</span></div><div class="user-task-progress"><span style="width:28.5%"></span></div><button class="user-task-join" onclick="toast('চ্যানেলের লিংক এখনো যুক্ত করা হয়নি')">↗　জয়েন</button></div>
+</div></div>
+<button class="user-task-support" aria-label="Customer support" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')">👩🏻‍💼</button>
 </section>
 <section class="page" id="microjob">
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Micro Job</div><div class="page-sub">কাজ Done করে আয় করুন</div></div></header>
@@ -116,7 +149,7 @@
 <div class="toast" id="toast"></div>
 </div>
 <script>
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));window.scrollTo({top:0,behavior:'instant'});}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=page==='usertask'?'home':page;document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));window.scrollTo({top:0,behavior:'instant'});}
 let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 const list=document.getElementById('ad-list');for(let i=1;i<=30;i++){const row=document.createElement('div');row.className='ad-row';row.innerHTML='<div class="globe">◎</div><div class="ad-info"><strong>Ad '+i+'</strong><span>Watch 15 seconds</span></div><button class="earn-btn" type="button">+1 Taka</button>';row.querySelector('button').addEventListener('click',()=>toast('বিজ্ঞাপন দেখার সিস্টেম এখনো সংযুক্ত করা হয়নি'));list.appendChild(row)}
 </script>
