@@ -1,7 +1,7 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 
 initializeApp({ databaseURL: "https://reward-hub-bd-default-rtdb.firebaseio.com/" });
 const db = getDatabase();
@@ -16,8 +16,7 @@ const PACKAGES = {
 
 exports.getMyBalance = onCall(async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Authentication required.");
-  const uid = request.auth.uid;
-  const snap = await db.ref("users/" + uid + "/balance").get();
+  const snap = await db.ref("users/" + request.auth.uid + "/balance").get();
   const value = snap.val();
   return { balance: (typeof value === "number" && Number.isFinite(value) && value >= 0) ? value : 0 };
 });
@@ -27,49 +26,93 @@ exports.submitWithdrawal = onCall(async (request) => {
   const uid = request.auth.uid;
   const { packageId, method, accountName, accountNumber } = request.data || {};
   const pack = PACKAGES[String(packageId)];
-  if (!pack || !["bkash", "nagad"].includes(method) ||
-      typeof accountName !== "string" || accountName.trim().length < 2 ||
-      typeof accountNumber !== "string" || !/^01[3-9][0-9]{8}$/.test(accountNumber)) {
+  const normalizedMethod = typeof method === "string" ? method.toLowerCase() : "";
+  const normalizedName = typeof accountName === "string" ? accountName.trim() : "";
+  const normalizedNumber = typeof accountNumber === "string" ? accountNumber.trim() : "";
+
+  if (!pack || !["bkash", "nagad"].includes(normalizedMethod) ||
+      normalizedName.length < 2 || normalizedName.length > 80 ||
+      !/^01[3-9][0-9]{8}$/.test(normalizedNumber)) {
     throw new HttpsError("invalid-argument", "Invalid withdrawal details.");
   }
-  const balanceRef = db.ref("users/" + uid + "/balance");
-  const transaction = await balanceRef.transaction(current => {
-    if (typeof current !== "number" || !Number.isFinite(current) || current < pack.debit) return;
-    return Number((current - pack.debit).toFixed(2));
+
+  // Create the request before debiting. If a later step fails, the request remains
+  // visible as processing for reconciliation; never blindly refund a possibly-spent balance.
+  const withdrawalRef = firestore.collection("withdrawals").doc();
+  await withdrawalRef.create({
+    uid, method: normalizedMethod, accountName: normalizedName, accountNumber: normalizedNumber,
+    packageId: String(packageId), debitAmount: pack.debit, payoutAmount: pack.payout,
+    status: "processing", createdAt: FieldValue.serverTimestamp()
   });
-  if (!transaction.committed) throw new HttpsError("failed-precondition", "Insufficient balance.");
+
+  const balanceRef = db.ref("users/" + uid + "/balance");
+  let transaction;
   try {
-    const withdrawalRef = firestore.collection("withdrawals").doc();
-    await withdrawalRef.set({
-      uid, method, accountName: accountName.trim(), accountNumber,
-      packageId: String(packageId), debitAmount: pack.debit, payoutAmount: pack.payout,
-      status: "pending", createdAt: require("firebase-admin/firestore").FieldValue.serverTimestamp()
+    transaction = await balanceRef.transaction(current => {
+      if (typeof current !== "number" || !Number.isFinite(current) || current < pack.debit) return;
+      return Number((current - pack.debit).toFixed(2));
     });
-    return { success: true, requestId: withdrawalRef.id };
-  } catch (err) {
-    await balanceRef.transaction(current => (typeof current === "number" ? Number((current + pack.debit).toFixed(2)) : current));
-    throw new HttpsError("internal", "Withdrawal request failed; balance rollback attempted.");
+  } catch (error) {
+    await withdrawalRef.update({ status: "processing", lastError: "balance_transaction_failed" });
+    throw new HttpsError("unavailable", "Withdrawal is being checked. Contact support if it remains processing.");
   }
+
+  if (!transaction.committed) {
+    await withdrawalRef.update({ status: "rejected", rejectionReason: "insufficient_balance", resolvedAt: FieldValue.serverTimestamp() });
+    throw new HttpsError("failed-precondition", "Insufficient balance.");
+  }
+
+  // If this update fails, the document stays processing and can be reconciled safely.
+  await withdrawalRef.update({
+    status: "pending",
+    balanceAfter: transaction.snapshot.val(),
+    debitedAt: FieldValue.serverTimestamp()
+  });
+  return { success: true, requestId: withdrawalRef.id };
 });
 
 exports.adminAdjustBalance = onCall(async (request) => {
   if (!request.auth || request.auth.token.admin !== true)
     throw new HttpsError("permission-denied", "Admin access required.");
+
   const { uid, amount, reason } = request.data || {};
-  if (typeof uid !== "string" || !uid || typeof amount !== "number" ||
-      !Number.isFinite(amount) || typeof reason !== "string" || reason.trim().length < 3)
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) ||
+      typeof amount !== "number" || !Number.isFinite(amount) || amount === 0 ||
+      Math.abs(amount) > 1000000 ||
+      typeof reason !== "string" || reason.trim().length < 3 || reason.trim().length > 300) {
     throw new HttpsError("invalid-argument", "Invalid adjustment.");
-  const ref = db.ref("users/" + uid + "/balance");
-  const tx = await ref.transaction(current => {
-    const existing = typeof current === "number" && Number.isFinite(current) ? current : 0;
-    const updated = Number((existing + amount).toFixed(2));
-    if (updated < 0) return;
-    return updated;
-  });
-  if (!tx.committed) throw new HttpsError("failed-precondition", "Adjustment would create an invalid balance.");
-  await firestore.collection("balanceAudit").add({
+  }
+
+  // Write an audit intent first. A pending audit record is recoverable if a later
+  // Firestore update fails; the balance mutation is never silently unaudited.
+  const auditRef = firestore.collection("balanceAudit").doc();
+  await auditRef.create({
     uid, amount, reason: reason.trim(), adminUid: request.auth.uid,
-    balanceAfter: tx.snapshot.val(), createdAt: require("firebase-admin/firestore").FieldValue.serverTimestamp()
+    status: "processing", createdAt: FieldValue.serverTimestamp()
   });
-  return { success: true, balance: tx.snapshot.val() };
+
+  const ref = db.ref("users/" + uid + "/balance");
+  let tx;
+  try {
+    tx = await ref.transaction(current => {
+      const existing = typeof current === "number" && Number.isFinite(current) && current >= 0 ? current : 0;
+      const updated = Number((existing + amount).toFixed(2));
+      if (!Number.isFinite(updated) || updated < 0) return;
+      return updated;
+    });
+  } catch (error) {
+    await auditRef.update({ status: "processing", lastError: "balance_transaction_failed" });
+    throw new HttpsError("unavailable", "Adjustment is being checked; inspect the audit record.");
+  }
+
+  if (!tx.committed) {
+    await auditRef.update({ status: "rejected", rejectionReason: "invalid_or_negative_balance", resolvedAt: FieldValue.serverTimestamp() });
+    throw new HttpsError("failed-precondition", "Adjustment would create an invalid balance.");
+  }
+
+  await auditRef.update({
+    status: "applied", balanceAfter: tx.snapshot.val(),
+    appliedAt: FieldValue.serverTimestamp()
+  });
+  return { success: true, balance: tx.snapshot.val(), auditId: auditRef.id };
 });
