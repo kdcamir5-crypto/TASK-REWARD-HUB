@@ -114,7 +114,7 @@
 .withdraw-method{min-width:0;min-height:76px;border:1.5px solid #e7e8ef;border-radius:16px;background:#fff;padding:10px 8px;display:flex;align-items:center;gap:8px;text-align:left;box-shadow:0 3px 9px #1c25400a}
 .withdraw-method.selected{border:2px solid #5b21b6;box-shadow:0 4px 12px #5b21b61c}
 .method-icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#fff0f6;display:grid;place-items:center;color:#d81b70;font-size:23px;font-weight:900}
-.withdraw-method.recharge .method-icon{background:#eaf2ff;color:#3267d8}.method-icon.bkash-logo{background:#fff;padding:4px;overflow:hidden}.method-icon.bkash-logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:8px}
+.withdraw-method.recharge .method-icon{background:#eaf2ff;color:#3267d8}.method-icon.nagad-logo{background:#fff;padding:4px;overflow:hidden}.method-icon.nagad-logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:8px}.method-icon.bkash-logo{background:#fff;padding:4px;overflow:hidden}.method-icon.bkash-logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:8px}
 .method-copy{min-width:0}.method-copy strong{display:block;font-size:12px;color:#202638;font-weight:900;line-height:1.25}.method-copy small{display:block;font-size:10px;color:#7b8495;margin-top:4px;white-space:nowrap}
 .withdraw-form-card{background:#fff;border-radius:22px;padding:17px 14px 15px;box-shadow:0 5px 15px #20284a0d}
 .withdraw-label{display:block;font-size:13px;font-weight:800;color:#293044;margin:0 0 7px}
@@ -294,7 +294,7 @@
 <div class="withdraw-section-title">Payment Method</div>
 <div class="withdraw-methods">
 <button type="button" class="withdraw-method selected" data-method="bkash" onclick="selectWithdrawMethod('bkash')"><span class="method-icon bkash-logo"><img src="https://i.ibb.co.com/1YMwmFjs/Bkash-logo.png" alt="bKash logo"></span><span class="method-copy"><strong>bKash</strong><small>Personal</small></span></button>
-<button type="button" class="withdraw-method recharge" data-method="recharge" onclick="selectWithdrawMethod('recharge')"><span class="method-icon">▣↗</span><span class="method-copy"><strong>Mobile Recharge</strong><small>GP / Robi / Airtel</small></span></button>
+<button type="button" class="withdraw-method nagad-method" data-method="nagad" onclick="selectWithdrawMethod('nagad')"><span class="method-icon nagad-logo"><img src="https://i.ibb.co.com/psLMxg9/images.png" alt="Nagad logo"></span><span class="method-copy"><strong>Nagad</strong><small>Personal</small></span></button>
 </div>
 <div class="withdraw-form-card">
 <label class="withdraw-label" for="withdraw-name">Your Name</label>
@@ -389,7 +389,7 @@ document.addEventListener('keydown',function(event){if(event.key==='Escape')togg
 
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','leaderboard'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='leaderboard')renderLeaderboard();window.scrollTo({top:0,behavior:'instant'});}
 let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
-function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='recharge'){label.textContent='Mobile Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Mobile recharge to GP / Robi / Airtel';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
+function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='nagad'){label.textContent='Nagad Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to Nagad';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
 function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
 function submitWithdrawRequest(){const name=document.getElementById('withdraw-name').value.trim();const number=document.getElementById('withdraw-number').value.trim();if(!name){toast('আপনার নাম লিখুন');return;}if(!/^01[3-9]\d{8}$/.test(number)){toast('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন');return;}if(!selectedWithdrawPackage){toast('একটি প্যাকেজ নির্বাচন করুন');return;}toast('Withdraw request demo — আসল পেমেন্ট সিস্টেম এখনো সংযুক্ত নয়');}
 
