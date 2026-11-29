@@ -46,11 +46,14 @@ jobs:
             console.log('Firestore root collection names:', collections.map(c => c.id).join(', ') || '(none)');
 
             const users = await db.collection('users').limit(2000).get();
+            const rtdbUsersSnap = await admin.database().ref('users').get();
+            const rtdbUsers = rtdbUsersSnap.val() || {};
             console.log('USERS_DOCS_SAMPLED:', users.size);
             if (users.size) {
               console.log('FIRST_USER_DOCUMENT_FIELD_NAMES_ONLY:', Object.keys(users.docs[0].data()).sort().join(', '));
               const stats = Object.fromEntries(identityFields.map(k => [k, {present:0, string:0, number:0, other:0, targetMatches:0}]));
               const balanceStats = Object.fromEntries(balanceFields.map(k => [k, {present:0, numeric:0}]));
+              const targetMatches = [];
               for (const doc of users.docs) {
                 const data = doc.data();
                 for (const key of identityFields) {
@@ -60,7 +63,7 @@ jobs:
                   if (typeof v === 'string') s.string++;
                   else if (typeof v === 'number' && Number.isFinite(v)) s.number++;
                   else s.other++;
-                  if (String(v) === process.env.TARGET_TELEGRAM_ID) s.targetMatches++;
+                  if (String(v) === process.env.TARGET_TELEGRAM_ID) { s.targetMatches++; targetMatches.push({docId:doc.id, data}); }
                 }
                 for (const key of balanceFields) {
                   if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
@@ -74,6 +77,17 @@ jobs:
               }
               console.log('TARGET_TELEGRAM_ID_MATCHES_BY_FIELD (counts only):',
                 JSON.stringify(Object.fromEntries(identityFields.filter(k => stats[k].targetMatches).map(k => [k, stats[k].targetMatches]))));
+              const uniqueTargetDocs = [...new Map(targetMatches.map(x => [x.docId, x])).values()];
+              console.log('TARGET_ID_UNIQUE_USER_DOCS:', uniqueTargetDocs.length);
+              for (const match of uniqueTargetDocs) {
+                const rtdbUser = rtdbUsers[match.docId];
+                console.log('TARGET_USER_MAPPING_CHECK:', JSON.stringify({
+                  firestoreDocIdMatchesUidField: typeof match.data.uid === 'string' ? match.data.uid === match.docId : null,
+                  rtdbUserNodeExists: !!rtdbUser,
+                  rtdbBalanceExists: !!rtdbUser && typeof rtdbUser === 'object' && Object.prototype.hasOwnProperty.call(rtdbUser, 'balance'),
+                  rtdbBalanceNumeric: !!rtdbUser && typeof rtdbUser.balance === 'number' && Number.isFinite(rtdbUser.balance)
+                }));
+              }
               for (const key of balanceFields) {
                 const s = balanceStats[key];
                 if (s.present) console.log('BALANCE_FIELD', key, JSON.stringify(s));
