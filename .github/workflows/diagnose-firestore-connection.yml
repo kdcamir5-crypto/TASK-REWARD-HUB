@@ -18,7 +18,7 @@ jobs:
           node-version: 20
       - name: Install Firebase Admin
         run: npm install firebase-admin
-      - name: Diagnose Firebase project and collection
+      - name: Diagnose Firebase project and candidate balance collections
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
           RTDB_URL: https://reward-hub-bd-default-rtdb.firebaseio.com
@@ -30,22 +30,28 @@ jobs:
             const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
             console.log('Secret project_id:', sa.project_id || '(missing)');
             console.log('Secret client_email:', sa.client_email || '(missing)');
-            if (sa.project_id !== 'reward-hub-bd') {
-              console.log('WARNING: project_id does not match reward-hub-bd.');
-            }
-            admin.initializeApp({
-              credential: admin.credential.cert(sa),
-              databaseURL: process.env.RTDB_URL
-            });
+            admin.initializeApp({ credential: admin.credential.cert(sa), databaseURL: process.env.RTDB_URL });
             const db = admin.firestore();
             console.log('Admin SDK project ID:', db.projectId || '(not exposed)');
             const collections = await db.listCollections();
             console.log('Firestore root collection names:', collections.map(c => c.id).join(', ') || '(none)');
-            const target = await db.collection('bot minig').limit(5).get();
-            console.log('bot minig first 5 documents count:', target.size);
-            for (const doc of target.docs) {
-              const d = doc.data();
-              console.log('Document ID:', doc.id, '| uid field exists:', typeof d.uid === 'string' && !!d.uid.trim(), '| balance field type:', typeof d.balance);
+            const candidates = ['users','wallets','collectorIds','referrals','walletDeposits','withdrawals','botPurchaseRequests','tasks','submissions'];
+            const fields = ['balance','mainBalance','walletBalance','currentBalance','coins','tapCoinsCount','usdBalance'];
+            for (const name of candidates) {
+              const snap = await db.collection(name).limit(500).get();
+              if (!snap.size) { console.log('COLLECTION', name, 'docs sampled:', 0); continue; }
+              const totals = Object.fromEntries(fields.map(k => [k,{numeric:0,sum:0}]));
+              const fieldPresence = new Set();
+              for (const doc of snap.docs) {
+                const d = doc.data();
+                for (const k of fields) if (Object.prototype.hasOwnProperty.call(d,k)) {
+                  fieldPresence.add(k);
+                  if (typeof d[k] === 'number' && Number.isFinite(d[k])) { totals[k].numeric++; totals[k].sum += d[k]; }
+                }
+              }
+              console.log('COLLECTION', name, 'docs sampled (limit 500):', snap.size);
+              console.log('Fields present:', [...fieldPresence].join(', ') || '(none of balance fields)');
+              for (const k of fields) if (fieldPresence.has(k)) console.log('FIELD', k, 'numeric docs:', totals[k].numeric, 'sample sum:', totals[k].sum);
             }
             const rtdb = await admin.database().ref().get();
             console.log('RTDB root exists:', rtdb.exists());
