@@ -63,7 +63,7 @@ export class IdentityStore{
   // Existing users may already have their Telegram numeric ID stored on the
   // Firestore users document. Query both common Firestore value types; never
   // fall back to collectorId/referralCode or a client-supplied UID.
-  const name=this.root.replace(/^https?:\\/\\/[^/]+\\/v1\\//,'');
+  const name=this.root.replace(/^https?:\/\/[^/]+\/v1\//,'');
   const found=new Map();
   for(const fieldValue of [{stringValue:id},{integerValue:id}]){
    const result=await this.call(':runQuery',{structuredQuery:{from:[{collectionId:'users'}],where:{fieldFilter:{field:{fieldPath:'telegramUserId'},op:'EQUAL',value:fieldValue}},limit:2}});
