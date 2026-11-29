@@ -42,7 +42,7 @@ async function requestJson(url,options={},fetcher=fetch){
 }
 async function oauth(sa,fetcher=fetch){
  const now=Math.floor(Date.now()/1000);if(oauthCache?.email===sa.client_email&&oauthCache.key===sa.private_key&&oauthCache.expires>now+60)return oauthCache.token;
- const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+ const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/identitytoolkit',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
  const d=await requestJson('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}).toString()},fetcher);
  if(typeof d.access_token!=='string')fail('SETUP_REQUIRED',503);oauthCache={email:sa.client_email,key:sa.private_key,token:d.access_token,expires:now+Math.min(Number(d.expires_in)||3600,3600)};return d.access_token;
 }
@@ -138,6 +138,13 @@ export async function prepareDailySpins(store,uid,now=Date.now(),randomIndex=()=
   finally{if(!committed)try{await store.call(':rollback',{transaction});}catch(_){}}
  }
 }
+export async function readBalance(uid,accessToken,fetcher=fetch){
+ if(typeof uid!=='string'||!uid.length||uid.length>128)fail('IDENTITY_CONFLICT',409);
+ const url='https://reward-hub-bd-default-rtdb.firebaseio.com/users/'+encodeURIComponent(uid)+'/balance.json';
+ const balance=await requestJson(url,{headers:{Authorization:'Bearer '+accessToken}},fetcher);
+ if(typeof balance!=='number'||!Number.isFinite(balance)||balance<0)fail('BALANCE_NOT_FOUND',404);
+ return balance;
+}
 export async function checkAccount(uid,accessToken,fetcher=fetch){
  const data=await requestJson('https://identitytoolkit.googleapis.com/v1/projects/'+PROJECT+'/accounts:lookup',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify({localId:[uid]})},fetcher);
  const account=data.users?.find(u=>u.localId===uid);if(!account||account.disabled)fail('ACCOUNT_UNAVAILABLE',403);return account;
@@ -183,7 +190,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  const origin=request.headers.get('Origin'),url=new URL(request.url),headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',Vary:'Origin'};
  if(origin===ORIGIN){headers['Access-Control-Allow-Origin']=ORIGIN;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:3,passwordRecovery:true,instantSpinPreparation:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:4,automaticBalanceRestore:true,instantSpinPreparation:true});}
  if(origin!==ORIGIN)return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(request.method!=='POST'||!['/login','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
@@ -211,9 +218,8 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    await store.link(claims.sub,telegram.id);return reply({ok:true,linked:true});
   }
   const uid=await store.linkedUid(telegram.id);
-  await (dependencies.checkAccount||checkAccount)(uid,await access(),fetcher);
-  const token=await (dependencies.customToken||customToken)(sa,uid);
-  return reply({ok:true,customToken:token});
+  const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
+  return reply({ok:true,balance});
  }catch(e){return reply({ok:false,code:e instanceof AuthError?e.code:'SERVER_UNAVAILABLE'},e instanceof AuthError?e.status:503);}
 };}
 export default {fetch:createHandler()};
