@@ -1,0 +1,57 @@
+name: Diagnose Firestore Connection (Read Only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Firebase Admin
+        run: npm install firebase-admin
+      - name: Diagnose Firebase project and collection
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+          RTDB_URL: https://reward-hub-bd-default-rtdb.firebaseio.com
+        run: |
+          node <<'NODE'
+          const admin = require('firebase-admin');
+          async function main() {
+            if (!process.env.FIREBASE_SERVICE_ACCOUNT) throw new Error('Missing service account secret.');
+            const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+            console.log('Secret project_id:', sa.project_id || '(missing)');
+            console.log('Secret client_email:', sa.client_email || '(missing)');
+            if (sa.project_id !== 'reward-hub-bd') {
+              console.log('WARNING: project_id does not match reward-hub-bd.');
+            }
+            admin.initializeApp({
+              credential: admin.credential.cert(sa),
+              databaseURL: process.env.RTDB_URL
+            });
+            const db = admin.firestore();
+            console.log('Admin SDK project ID:', db.projectId || '(not exposed)');
+            const collections = await db.listCollections();
+            console.log('Firestore root collection names:', collections.map(c => c.id).join(', ') || '(none)');
+            const target = await db.collection('bot minig').limit(5).get();
+            console.log('bot minig first 5 documents count:', target.size);
+            for (const doc of target.docs) {
+              const d = doc.data();
+              console.log('Document ID:', doc.id, '| uid field exists:', typeof d.uid === 'string' && !!d.uid.trim(), '| balance field type:', typeof d.balance);
+            }
+            const rtdb = await admin.database().ref().get();
+            console.log('RTDB root exists:', rtdb.exists());
+            console.log('RTDB root child keys:', rtdb.exists() && rtdb.val() && typeof rtdb.val() === 'object' ? Object.keys(rtdb.val()).join(', ') : '(none)');
+            console.log('Diagnostic only: no data written or modified.');
+            await admin.app().delete();
+          }
+          main().catch(e => { console.error('Diagnostic failed:', e.message); process.exit(1); });
+          NODE
