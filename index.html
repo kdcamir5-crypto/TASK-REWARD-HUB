@@ -382,6 +382,10 @@
 
 <div class="toast" id="toast"></div>
 </div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
 
 /* Replace these two values with your own official support links. */
@@ -424,7 +428,40 @@ function initReferralPage(){const el=document.getElementById('refer-link-text');
 async function copyReferralLink(){const link=getReferralLink();try{await navigator.clipboard.writeText(link);toast('রেফারেল লিংক কপি হয়েছে');}catch(e){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('রেফারেল লিংক কপি হয়েছে');}catch(err){toast('লিংক কপি করা যায়নি');}t.remove();}}
 function shareReferralLink(){const link=getReferralLink();const message='আমার রেফারেল লিংক দিয়ে TASK REWARD HUB-এ জয়েন করুন।';const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(message);if(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.openTelegramLink){window.Telegram.WebApp.openTelegramLink(share);}else{window.open(share,'_blank','noopener');}}
 
-async function copyProfileId(){const id="5344235725";try{await navigator.clipboard.writeText(id);toast("User ID কপি হয়েছে");}catch(e){const t=document.createElement("textarea");t.value=id;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("User ID কপি হয়েছে");}catch(err){toast("ID কপি করা যায়নি");}t.remove();}}
+async function copyProfileId(){const id=document.querySelector(".vip-copy")?.dataset.telegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"5344235725";try{await navigator.clipboard.writeText(id);toast("User ID কপি হয়েছে");}catch(e){const t=document.createElement("textarea");t.value=id;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("User ID কপি হয়েছে");}catch(err){toast("ID কপি করা যায়নি");}t.remove();}}
+
+/* Automatic Telegram identity and existing balance restoration. */
+const RESTORE_FIREBASE_CONFIG={apiKey:'AIzaSyB7aAoaiSvYjfj9HWdY-TmJmfeDBF8stiY',authDomain:'reward-hub-bd.firebaseapp.com',databaseURL:'https://reward-hub-bd-default-rtdb.firebaseio.com',projectId:'reward-hub-bd',storageBucket:'reward-hub-bd.firebasestorage.app',messagingSenderId:'673282864149',appId:'1:673282864149:web:83e6ddcd0f7a99f8e18a1c'};
+const TELEGRAM_AUTH_WORKER='https://task-reward-hub-telegram-auth.kdcamir5.workers.dev';
+function renderAccountBalance(value){
+ const n=Number(value),formatted=(Number.isFinite(n)&&n>=0?n:0).toFixed(2);
+ document.querySelectorAll('.balance-amount').forEach(el=>el.textContent='৳'+formatted);
+ document.querySelectorAll('.wallet-balance strong,.withdraw-balance strong').forEach(el=>el.textContent='৳ '+formatted);
+ document.querySelectorAll('.profile-balance strong').forEach(el=>el.textContent=formatted);
+}
+async function restoreTelegramAccount(){
+ try{
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(!tg||!tg.initData||!tg.initDataUnsafe?.user||!Number.isSafeInteger(tg.initDataUnsafe.user.id))return;
+  tg.ready();
+  if(!firebase.apps.length)firebase.initializeApp(RESTORE_FIREBASE_CONFIG);
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  const result=await response.json();
+  if(!response.ok||!result.ok||typeof result.customToken!=='string')throw new Error('ACCOUNT_NOT_MATCHED');
+  const auth=firebase.auth();
+  if(auth.currentUser)await auth.signOut();
+  const credential=await auth.signInWithCustomToken(result.customToken);
+  const uid=credential.user.uid;
+  firebase.database().ref('users/'+uid+'/balance').on('value',snap=>renderAccountBalance(snap.val()),()=>toast('ব্যালেন্স লোড করা যাচ্ছে না। পরে আবার চেষ্টা করুন।'));
+  const user=tg.initDataUnsafe.user;
+  const idLine=document.querySelector('.vip-id-line span');if(idLine)idLine.textContent='ID: '+user.id;
+  const copy=document.querySelector('.vip-copy');if(copy)copy.dataset.telegramId=String(user.id);
+  const name=[user.first_name,user.last_name].filter(Boolean).join(' ').trim();
+  if(name){const n=document.querySelector('.vip-name-line strong'),a=document.querySelector('.vip-avatar small');if(n)n.textContent=name.toUpperCase();if(a)a.textContent=name.toUpperCase();}
+ }catch(_){console.warn('Telegram account restore is not available yet.');}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreTelegramAccount,{once:true});else restoreTelegramAccount();
+
 let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 const list=document.getElementById('ad-list');for(let i=1;i<=30;i++){const row=document.createElement('div');row.className='ad-row';row.innerHTML='<div class="globe">◎</div><div class="ad-info"><strong>Ad '+i+'</strong><span>Watch 15 seconds</span></div><button class="earn-btn" type="button">+1 Taka</button>';row.querySelector('button').addEventListener('click',()=>toast('বিজ্ঞাপন দেখার সিস্টেম এখনো সংযুক্ত করা হয়নি'));list.appendChild(row)}
 </script>
