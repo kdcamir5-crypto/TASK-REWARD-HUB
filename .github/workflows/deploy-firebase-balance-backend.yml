@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Validate backend JavaScript
+        run: node --check functions/index.js
+
       - name: Install Functions dependencies
         working-directory: functions
         run: npm install --no-audit --no-fund
@@ -33,12 +36,13 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
         run: |
           test -n "$FIREBASE_SERVICE_ACCOUNT" || (echo "Missing FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD secret" && exit 1)
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const x=JSON.parse(s);if(!x.project_id||!x.client_email||!x.private_key)process.exit(1);})"
           KEY_FILE="$RUNNER_TEMP/firebase-service-account.json"
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$KEY_FILE"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$KEY_FILE" >> "$GITHUB_ENV"
 
       - name: Deploy Cloud Functions and Realtime Database rules
-        run: npx --yes firebase-tools@latest deploy --only functions,database --project reward-hub-bd
+        run: npx --yes firebase-tools@latest deploy --only functions,database --project reward-hub-bd --non-interactive
 
       - name: Remove temporary credentials
         if: always()
