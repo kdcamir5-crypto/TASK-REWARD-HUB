@@ -59,7 +59,40 @@ export class IdentityStore{
   if(!Array.isArray(responses))fail('UPSTREAM_UNAVAILABLE',503);
   return documents.map(n=>{const found=responses.find(r=>r.found?.name===n)?.found;return found?Object.fromEntries(Object.entries(found.fields||{}).map(([k,v])=>[k,value(v)])):null;});
  }
- async linkedUid(id){const identity=await this.get('telegramIdentities/'+id);if(!identity)fail('TELEGRAM_NOT_LINKED',409);const uid=identity.uid;if(typeof uid!=='string'||!uid.length||uid.length>128)fail('IDENTITY_CONFLICT',409);const p=await this.get('users/'+encodeURIComponent(uid));if(!p||p.telegramUserId!==id||identity.telegramUserId!==id)fail('IDENTITY_CONFLICT',409);return uid;}
+ async findUidByTelegramId(id){
+  // Existing users may already have their Telegram numeric ID stored on the
+  // Firestore users document. Query both common Firestore value types; never
+  // fall back to collectorId/referralCode or a client-supplied UID.
+  const name=this.root.replace(/^https?:\\/\\/[^/]+\\/v1\\//,'');
+  const found=new Map();
+  for(const fieldValue of [{stringValue:id},{integerValue:id}]){
+   const result=await this.call(':runQuery',{structuredQuery:{from:[{collectionId:'users'}],where:{fieldFilter:{field:{fieldPath:'telegramUserId'},op:'EQUAL',value:fieldValue}},limit:2}});
+   for(const row of Array.isArray(result)?result:[]){
+    const doc=row.document;if(!doc?.name)continue;
+    const prefix=name+'/users/';
+    if(!doc.name.startsWith(prefix))continue;
+    const uid=doc.name.slice(prefix.length);
+    if(uid&&uid.length<=128)found.set(uid,doc);
+   }
+   if(found.size>1)fail('IDENTITY_CONFLICT',409);
+  }
+  if(found.size!==1)fail(found.size?'IDENTITY_CONFLICT':'TELEGRAM_NOT_LINKED',409);
+  return found.keys().next().value;
+ }
+ async linkedUid(id){
+  const identity=await this.get('telegramIdentities/'+id);
+  if(identity){
+   const uid=identity.uid;
+   if(typeof uid!=='string'||!uid.length||uid.length>128)fail('IDENTITY_CONFLICT',409);
+   const p=await this.get('users/'+encodeURIComponent(uid));
+   if(!p||p.telegramUserId!==id||identity.telegramUserId!==id)fail('IDENTITY_CONFLICT',409);
+   return uid;
+  }
+  const uid=await this.findUidByTelegramId(id);
+  const p=await this.get('users/'+encodeURIComponent(uid));
+  if(!p)fail('PROFILE_MISSING',409);
+  return uid;
+ }
  async link(uid,id){
   for(let attempt=0;attempt<4;attempt++){
    const begun=await this.call(':beginTransaction',{options:{readWrite:{}}}),transaction=begun.transaction;let committed=false;
