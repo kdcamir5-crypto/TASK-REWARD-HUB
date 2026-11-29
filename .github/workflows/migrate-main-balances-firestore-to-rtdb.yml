@@ -1,0 +1,86 @@
+name: Migrate Firestore Main Balances to RTDB (Guarded)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type MIGRATE_BALANCES_NOW to authorize the one-time migration'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit confirmation
+        run: |
+          if [ "${{ inputs.confirm }}" != "MIGRATE_BALANCES_NOW" ]; then
+            echo "Confirmation phrase did not match. No data changed."
+            exit 1
+          fi
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Firebase Admin
+        run: npm install firebase-admin
+      - name: Migrate balance only (skip existing RTDB balance)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+          RTDB_URL: https://reward-hub-bd-default-rtdb.firebaseio.com
+        run: |
+          node <<'NODE'
+          const admin = require('firebase-admin');
+          async function main() {
+            if (!process.env.FIREBASE_SERVICE_ACCOUNT) throw new Error('Missing service account secret.');
+            const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+            if (sa.project_id !== 'reward-hub-bd') throw new Error('Wrong Firebase project. No writes.');
+            admin.initializeApp({credential:admin.credential.cert(sa),databaseURL:process.env.RTDB_URL});
+            const db=admin.firestore(), rtdb=admin.database();
+            const snap=await db.collection('users').get();
+            if(snap.empty) throw new Error('Firestore users collection is empty. No writes.');
+            const root=await rtdb.ref('users').get();
+            const current=root.exists() && root.val() && typeof root.val()==='object' ? root.val() : {};
+            const candidates=[], invalid=[], duplicate=new Set(), seen=new Set();
+            for(const doc of snap.docs){
+              const data=doc.data(), uid=doc.id;
+              if(!uid || uid.includes('/') || uid==='.' || uid==='..') {invalid.push(doc.id);continue;}
+              if(seen.has(uid)){duplicate.add(uid);continue;} seen.add(uid);
+              if(typeof data.balance!=='number' || !Number.isFinite(data.balance) || data.balance<0){invalid.push(uid);continue;}
+              candidates.push({uid,balance:data.balance});
+            }
+            if(duplicate.size) throw new Error('Duplicate UIDs detected. No writes.');
+            const skipped=[], writes=[];
+            for(const row of candidates){
+              const user=current[row.uid];
+              if(user && typeof user==='object' && Object.prototype.hasOwnProperty.call(user,'balance')) {skipped.push(row.uid);continue;}
+              writes.push(row);
+            }
+            console.log('Source docs:',snap.size,'| Valid balances:',candidates.length,'| Invalid/missing:',invalid.length,'| Existing balances skipped:',skipped.length,'| To write:',writes.length);
+            if(invalid.length) console.log('Some source docs lacked valid balance; they will be skipped.');
+            if(!writes.length){console.log('No new balance fields to migrate.');await admin.app().delete();return;}
+            const updates={};
+            for(const row of writes) updates['users/'+row.uid+'/balance']=row.balance;
+            await rtdb.ref().update(updates);
+            const verify=await rtdb.ref('users').get();
+            const val=verify.val()||{};
+            let verified=0, mismatch=0;
+            for(const row of writes){
+              if(val[row.uid] && val[row.uid].balance===row.balance)verified++;
+              else mismatch++;
+            }
+            console.log('Balance fields written:',writes.length);
+            console.log('Verified written balances:',verified);
+            console.log('Verification mismatches:',mismatch);
+            console.log('Existing RTDB balances were skipped; other fields were not changed.');
+            console.log('Firestore data was not modified or deleted.');
+            if(mismatch) process.exitCode=2;
+            await admin.app().delete();
+          }
+          main().catch(e=>{console.error('Migration failed:',e.message);process.exit(1);});
+          NODE
