@@ -2,6 +2,9 @@ name: Diagnose Firestore Connection (Read Only)
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/diagnose-firestore-connection.yml'
 
 permissions:
   contents: read
@@ -18,45 +21,68 @@ jobs:
           node-version: 20
       - name: Install Firebase Admin
         run: npm install firebase-admin
-      - name: Diagnose Firebase project and candidate balance collections
+      - name: Diagnose Firestore identity and balance fields (read only)
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
           RTDB_URL: https://reward-hub-bd-default-rtdb.firebaseio.com
+          TARGET_TELEGRAM_ID: '5344235725'
         run: |
           node <<'NODE'
           const admin = require('firebase-admin');
+          const identityFields = [
+            'telegramUserId', 'telegramId', 'tgId', 'telegram_id',
+            'telegram_user_id', 'telegramID', 'telegramid', 'userTelegramId',
+            'chatId', 'chat_id', 'telegram', 'collectorId', 'referralCode'
+          ];
+          const balanceFields = ['balance','mainBalance','walletBalance','currentBalance','coins','tapCoinsCount','usdBalance'];
           async function main() {
             if (!process.env.FIREBASE_SERVICE_ACCOUNT) throw new Error('Missing service account secret.');
             const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
             console.log('Secret project_id:', sa.project_id || '(missing)');
-            console.log('Secret client_email:', sa.client_email || '(missing)');
             admin.initializeApp({ credential: admin.credential.cert(sa), databaseURL: process.env.RTDB_URL });
             const db = admin.firestore();
             console.log('Admin SDK project ID:', db.projectId || '(not exposed)');
             const collections = await db.listCollections();
             console.log('Firestore root collection names:', collections.map(c => c.id).join(', ') || '(none)');
-            const candidates = ['users','wallets','collectorIds','referrals','walletDeposits','withdrawals','botPurchaseRequests','tasks','submissions'];
-            const fields = ['balance','mainBalance','walletBalance','currentBalance','coins','tapCoinsCount','usdBalance'];
-            for (const name of candidates) {
-              const snap = await db.collection(name).limit(500).get();
-              if (!snap.size) { console.log('COLLECTION', name, 'docs sampled:', 0); continue; }
-              const totals = Object.fromEntries(fields.map(k => [k,{numeric:0,sum:0}]));
-              const fieldPresence = new Set();
-              for (const doc of snap.docs) {
-                const d = doc.data();
-                for (const k of fields) if (Object.prototype.hasOwnProperty.call(d,k)) {
-                  fieldPresence.add(k);
-                  if (typeof d[k] === 'number' && Number.isFinite(d[k])) { totals[k].numeric++; totals[k].sum += d[k]; }
+
+            const users = await db.collection('users').limit(2000).get();
+            console.log('USERS_DOCS_SAMPLED:', users.size);
+            if (users.size) {
+              console.log('FIRST_USER_DOCUMENT_FIELD_NAMES_ONLY:', Object.keys(users.docs[0].data()).sort().join(', '));
+              const stats = Object.fromEntries(identityFields.map(k => [k, {present:0, string:0, number:0, other:0, targetMatches:0}]));
+              const balanceStats = Object.fromEntries(balanceFields.map(k => [k, {present:0, numeric:0}]));
+              for (const doc of users.docs) {
+                const data = doc.data();
+                for (const key of identityFields) {
+                  if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
+                  const s = stats[key]; s.present++;
+                  const v = data[key];
+                  if (typeof v === 'string') s.string++;
+                  else if (typeof v === 'number' && Number.isFinite(v)) s.number++;
+                  else s.other++;
+                  if (String(v) === process.env.TARGET_TELEGRAM_ID) s.targetMatches++;
+                }
+                for (const key of balanceFields) {
+                  if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
+                  balanceStats[key].present++;
+                  if (typeof data[key] === 'number' && Number.isFinite(data[key])) balanceStats[key].numeric++;
                 }
               }
-              console.log('COLLECTION', name, 'docs sampled (limit 500):', snap.size);
-              console.log('Fields present:', [...fieldPresence].join(', ') || '(none of balance fields)');
-              for (const k of fields) if (fieldPresence.has(k)) console.log('FIELD', k, 'numeric docs:', totals[k].numeric, 'sample sum:', totals[k].sum);
+              for (const key of identityFields) {
+                const s = stats[key];
+                if (s.present) console.log('IDENTITY_FIELD', key, JSON.stringify(s));
+              }
+              console.log('TARGET_TELEGRAM_ID_MATCHES_BY_FIELD (counts only):',
+                JSON.stringify(Object.fromEntries(identityFields.filter(k => stats[k].targetMatches).map(k => [k, stats[k].targetMatches]))));
+              for (const key of balanceFields) {
+                const s = balanceStats[key];
+                if (s.present) console.log('BALANCE_FIELD', key, JSON.stringify(s));
+              }
             }
             const rtdb = await admin.database().ref().get();
             console.log('RTDB root exists:', rtdb.exists());
             console.log('RTDB root child keys:', rtdb.exists() && rtdb.val() && typeof rtdb.val() === 'object' ? Object.keys(rtdb.val()).join(', ') : '(none)');
-            console.log('Diagnostic only: no data written or modified.');
+            console.log('READ ONLY: no Firestore or RTDB data was written, changed, or deleted.');
             await admin.app().delete();
           }
           main().catch(e => { console.error('Diagnostic failed:', e.message); process.exit(1); });
