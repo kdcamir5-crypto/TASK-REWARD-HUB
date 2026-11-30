@@ -424,10 +424,63 @@ async function submitWithdrawRequest(){
  }
 }
 
-let spinBalance=0,spinBusy=false,spinRotation=0,spinFreeAvailable=true;
-const spinValues=[0.1,0.2,0.5,0.7,1,0.8,0,5],spinNames=['Ayesha','Nusrat Jahan','Sadia','Mim','Rafi','Tanvir'];
-function playSpin(){if(spinBusy)return;if(!spinFreeAvailable){toast('পরবর্তী ফ্রি স্পিনের জন্য ২৪ ঘণ্টা অপেক্ষা করুন');return;}spinBusy=true;document.getElementById('spin-now').disabled=true;document.getElementById('spin-center').disabled=true;const wheel=document.getElementById('spin-wheel');const winIndex=Math.floor(Math.random()*spinValues.length);const prize=spinValues[winIndex];const target=(360-(winIndex*45+22.5)+360)%360;spinRotation+=1800+target-(spinRotation%360);wheel.style.transform='rotate('+spinRotation+'deg)';setTimeout(()=>{spinBalance=Number((spinBalance+prize).toFixed(2));spinFreeAvailable=false;document.getElementById('spin-balance').textContent=spinBalance+' Taka';document.getElementById('spin-free').textContent='0';document.getElementById('spin-free-status').textContent='২৪ ঘণ্টা পর আবার';const who=spinNames[Math.floor(Math.random()*spinNames.length)];document.getElementById('spin-winner-initial').textContent=who.charAt(0).toUpperCase();document.getElementById('spin-winner-text').innerHTML=who+' স্পিনে পেয়েছেন <strong>'+prize+' Taka</strong>';spinBusy=false;document.getElementById('spin-now').disabled=false;document.getElementById('spin-center').disabled=false;toast('অভিনন্দন! আপনি '+prize+' Taka পেয়েছেন');},5100);}
-
+let spinBalance=0,spinBusy=false,spinRotation=0,spinFreeAvailable=false,spinStatusLoaded=false;
+const spinValues=[0.1,0.2,0.5,0.7,1,0.8,0,5],spinNames=['আপনি'];
+function setSpinAvailability(available,claimed){
+ spinFreeAvailable=!!available;
+ const free=document.getElementById('spin-free'),status=document.getElementById('spin-free-status');
+ if(free)free.textContent=available?'1':'0';
+ if(status)status.textContent=available?'ফ্রি স্পিন রেডি':'আজকের স্পিন সম্পন্ন';
+ const now=document.getElementById('spin-now'),center=document.getElementById('spin-center');
+ if(now)now.disabled=!available;
+ if(center)center.disabled=!available;
+}
+async function loadDailySpinStatus(){
+ const tg=window.Telegram&&window.Telegram.WebApp;
+ if(!tg?.initData)return;
+ try{
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/spin/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  const result=await response.json();
+  if(!response.ok||!result.ok||typeof result.balance!=='number')throw new Error(result.code||'SPIN_STATUS_FAILED');
+  spinBalance=result.balance;renderAccountBalance(result.balance);
+  const balance=document.getElementById('spin-balance');if(balance)balance.textContent=result.balance.toFixed(2)+' Taka';
+  setSpinAvailability(result.available,result.claimed);spinStatusLoaded=true;
+ }catch(error){
+  setSpinAvailability(false,false);
+  const status=document.getElementById('spin-free-status');if(status)status.textContent='স্ট্যাটাস লোড হয়নি';
+  console.warn('Spin status failed:',error?.message||'unknown');
+ }
+}
+async function playSpin(){
+ if(spinBusy)return;
+ if(!spinStatusLoaded){toast('স্পিনের অবস্থা যাচাই হচ্ছে, একটু অপেক্ষা করুন');await loadDailySpinStatus();return;}
+ if(!spinFreeAvailable){toast('আজকের ফ্রি স্পিন ব্যবহার করা হয়েছে');return;}
+ const tg=window.Telegram&&window.Telegram.WebApp;
+ if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
+ spinBusy=true;
+ const now=document.getElementById('spin-now'),center=document.getElementById('spin-center'),wheel=document.getElementById('spin-wheel');
+ if(now)now.disabled=true;if(center)center.disabled=true;
+ try{
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/spin/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  const result=await response.json();
+  if(!response.ok||!result.ok||!Number.isInteger(result.rewardIndex)||typeof result.prize!=='number'||typeof result.balance!=='number')throw new Error(result.code||'SPIN_CLAIM_FAILED');
+  const winIndex=result.rewardIndex,prize=result.prize,target=(360-(winIndex*45+22.5)+360)%360;
+  spinRotation+=1800+target-(spinRotation%360);if(wheel)wheel.style.transform='rotate('+spinRotation+'deg)';
+  await new Promise(resolve=>setTimeout(resolve,5100));
+  spinBalance=result.balance;renderAccountBalance(result.balance);
+  const balance=document.getElementById('spin-balance');if(balance)balance.textContent=result.balance.toFixed(2)+' Taka';
+  const who='আপনি',initial=document.getElementById('spin-winner-initial'),winner=document.getElementById('spin-winner-text');
+  if(initial)initial.textContent='আপ';if(winner)winner.textContent='আপনি স্পিনে পেয়েছেন '+prize+' Taka';
+  setSpinAvailability(false,true);toast('অভিনন্দন! আপনি '+prize+' Taka পেয়েছেন');
+ }catch(error){
+  console.warn('Spin claim failed:',error?.message||'unknown');
+  toast(error?.message==='SPIN_ALREADY_CLAIMED'?'আজকের স্পিন ইতোমধ্যে ব্যবহার করা হয়েছে':'স্পিন সম্পন্ন হয়নি। আবার চেষ্টা করুন');
+  await loadDailySpinStatus();
+ }finally{
+  spinBusy=false;
+  if(spinFreeAvailable){if(now)now.disabled=false;if(center)center.disabled=false;}
+ }
+}
 
 const leaderboardSamples={
  income:[
@@ -490,6 +543,7 @@ async function restoreTelegramAccount(){
 }
 
 restoreTelegramAccount();
+loadDailySpinStatus();
 
 let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 const list=document.getElementById('ad-list');for(let i=1;i<=30;i++){const row=document.createElement('div');row.className='ad-row';row.innerHTML='<div class="globe">◎</div><div class="ad-info"><strong>Ad '+i+'</strong><span>Watch 15 seconds</span></div><button class="earn-btn" type="button">+1 Taka</button>';row.querySelector('button').addEventListener('click',()=>toast('বিজ্ঞাপন দেখার সিস্টেম এখনো সংযুক্ত করা হয়নি'));list.appendChild(row)}
