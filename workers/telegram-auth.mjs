@@ -368,10 +368,11 @@ export async function monetagPostback(url,env,store,now=Date.now()){
  if(!env.MONETAG_POSTBACK_SECRET||secret!==env.MONETAG_POSTBACK_SECRET)fail('POSTBACK_UNAUTHORIZED',401);
  const ymid=p.get('ymid')||'';
  if(!/^[a-f0-9]{32}$/.test(ymid))fail('INVALID_POSTBACK',400);
- if(p.get('zone_id')!==MONETAG_ZONE_ID||p.get('event_type')!=='impression'||p.get('reward_event_type')!=='valued'||p.get('request_var')!==MONETAG_REQUEST_VAR)fail('POSTBACK_NOT_REWARDED',400);
+ if(p.get('zone_id')!==MONETAG_ZONE_ID||!['impression','click'].includes(p.get('event_type'))||!['valued','non_valued'].includes(p.get('reward_event_type'))||p.get('request_var')!==MONETAG_REQUEST_VAR)fail('POSTBACK_INVALID_EVENT',400);
  const session=await store.get('adSessions/'+ymid);
  if(!session||session.zoneId!==MONETAG_ZONE_ID||session.requestVar!==MONETAG_REQUEST_VAR)fail('AD_SESSION_NOT_FOUND',404);
  if(p.get('telegram_id')&&String(p.get('telegram_id'))!==String(session.telegramId))fail('POSTBACK_IDENTITY_MISMATCH',403);
+ if(p.get('event_type')!=='impression'||p.get('reward_event_type')!=='valued')return {ok:true,credited:false,ignored:true};
  if(!Number.isFinite(session.createdAt)||now-session.createdAt>48*60*60*1000||session.createdAt>now+60000)fail('AD_SESSION_EXPIRED',410);
  const uid=session.uid,rewardMinor=Number(session.rewardMinor);
  if(typeof uid!=='string'||!uid||!Number.isInteger(rewardMinor)||rewardMinor<1)fail('AD_SESSION_INVALID',503);
