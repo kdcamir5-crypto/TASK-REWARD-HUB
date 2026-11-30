@@ -384,7 +384,7 @@
 </div>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-/* One-time cleanup of the retired local-only Daily Streak data. */
+/* One-time cleanup of retired local-only progress data. */
 try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith('trh_daily_streak_v1:'))localStorage.removeItem(key);}}catch(_){}
 
 /* Replace these two values with your own official support links. */
