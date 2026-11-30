@@ -66,14 +66,14 @@ export class IdentityStore{
    const url=this.root+'/'+clean.split('/').map(encodeURIComponent).join('/')+'.json';
    const token=await this.authorize();
    const response=await this.fetcher(url,{headers:{Authorization:'Bearer '+token,'X-Firebase-ETag':'true'},signal:AbortSignal.timeout(15000)});
-   if(!response.ok)fail('UPSTREAM_UNAVAILABLE',503);
+   if(!response.ok){const e=new AuthError('RTDB_TRANSACTION_READ_FAILED',503);e.httpStatus=response.status;throw e;}
    const current=await response.json(),etag=response.headers.get('ETag');
-   if(!etag)fail('UPSTREAM_UNAVAILABLE',503);
+   if(!etag)fail('RTDB_ETAG_MISSING',503);
    const next=mutate(current);
    if(next===undefined)return {committed:false,snapshot:current};
    const put=await this.fetcher(url,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','If-Match':etag},body:JSON.stringify(next),signal:AbortSignal.timeout(15000)});
    if(put.status===412)continue;
-   if(!put.ok)fail('UPSTREAM_UNAVAILABLE',503);
+   if(!put.ok){const e=new AuthError('RTDB_TRANSACTION_WRITE_FAILED',503);e.httpStatus=put.status;throw e;}
    return {committed:true,snapshot:await put.json()};
   }
   fail('UPSTREAM_UNAVAILABLE',503);
@@ -220,8 +220,9 @@ async function submitWithdrawal(body,telegramId,store){
    if(typeof current!=="number"||!Number.isFinite(current)||current<pack.debit)return;
    return Number((current-pack.debit).toFixed(2));
   });
- }catch(_){
-  await store.call("withdrawals/"+key,"PATCH",{status:"failed",lastError:"balance_transaction_failed",resolvedAt:Date.now()}).catch(()=>{});
+ }catch(error){
+  const diagnostic={status:"failed",lastError:String(error?.code||error?.name||"balance_transaction_failed").slice(0,100),lastErrorHttpStatus:Number.isFinite(error?.httpStatus)?error.httpStatus:null,resolvedAt:Date.now()};
+  await store.call("withdrawals/"+key,"PATCH",diagnostic).catch(()=>{});
   fail("WITHDRAWAL_CHECKING",503);
  }
  if(!tx.committed){
