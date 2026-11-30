@@ -400,7 +400,7 @@ export async function monetagAdStatus(store,uid,ymid=null,now=Date.now()){
  const day=dhakaDay(now),[counter,user]=await store.read(['adDailyLimits/'+uid+'/'+day,'users/'+uid]);
  let session=null;
  if(ymid!==null){if(typeof ymid!=='string'||!/^[a-f0-9]{32}$/.test(ymid))fail('INVALID_AD_SESSION',400);session=await store.get('adSessions/'+ymid);if(session&&session.uid!==uid)fail('AD_SESSION_FORBIDDEN',403);}
- return {ok:true,active:settings.active===true,rewardMinor:Number(settings.rewardMinor)||100,dailyLimit:Number(settings.dailyLimit)||50,used:Number(counter?.count)||0,balance:typeof user?.balance==='number'?user.balance:null,sessionStatus:session?.status||null};
+ const earnedMinor=Number(user?.adStats?.[String(day)]?.earnedMinor)||0;return {ok:true,active:settings.active===true,rewardMinor:Number(settings.rewardMinor)||100,dailyLimit:Number(settings.dailyLimit)||50,used:Number(counter?.count)||0,earnedMinor,balance:typeof user?.balance==='number'?user.balance:null,sessionStatus:session?.status||null};
 }
 
 export function createHandler(dependencies={}){return async(request,env)=>{
