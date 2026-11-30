@@ -1,0 +1,50 @@
+name: Diagnose Firestore Telegram Balance Linking (Read Only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Firebase Admin
+        run: npm install firebase-admin
+      - name: Read-only linking audit (aggregate only)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+        run: |
+          node <<'NODE'
+          const admin=require('firebase-admin');
+          async function main(){
+            const raw=process.env.FIREBASE_SERVICE_ACCOUNT;
+            if(!raw)throw new Error('Missing service account secret');
+            const sa=JSON.parse(raw);
+            if(sa.project_id!=='reward-hub-bd')throw new Error('Wrong project');
+            admin.initializeApp({credential:admin.credential.cert(sa)});
+            const snap=await admin.firestore().collection('users').get();
+            const counts={total:snap.size,hasBalance:0,validBalance:0,missingBalance:0,invalidBalance:0,hasTelegramUserId:0,telegramIdString:0,telegramIdNumber:0,telegramIdOther:0,hasBothBalanceAndTelegramId:0,hasCollectorId:0,hasReferralCode:0,hasUidField:0};
+            for(const doc of snap.docs){
+              const d=doc.data();
+              if(Object.prototype.hasOwnProperty.call(d,'balance')){
+                counts.hasBalance++;
+                if(typeof d.balance==='number'&&Number.isFinite(d.balance)&&d.balance>=0)counts.validBalance++;
+                else counts.invalidBalance++;
+              }else counts.missingBalance++;
+              if(typeof d.telegramUserId==='string'&&d.telegramUserId.trim()){counts.hasTelegramUserId++;counts.telegramIdString++;}
+              else if(typeof d.telegramUserId==='number'&&Number.isSafeInteger(d.telegramUserId)){counts.hasTelegramUserId++;counts.telegramIdNumber++;}
+              else if(d.telegramUserId!==undefined&&d.telegramUserId!==null)counts.telegramIdOther++;
+              if((typeof d.telegramUserId==='string'&&d.telegramUserId.trim()||typeof d.telegramUserId==='number')&&typeof d.balance==='number'&&Number.isFinite(d.balance)&&d.balance>=0)counts.hasBothBalanceAndTelegramId++;
+              if(typeof d.collectorId==='string'&&d.collectorId.trim())counts.hasCollectorId++;
+              if(typeof d.referralCode==='string'&&d.referralCode.trim())counts.hasReferralCode++;
+              if(typeof d.uid==='string'&&d.uid.trim())counts.hasUidField++;
+            }
+            console.log('Aggregate read-only audit:',JSON.stringify(counts));
+            console.log('No IDs, names, phone numbers, or balance values logged. No data modified.');
+            await admin.app().delete();
+          }
+          main().catch(e=>{console.error('Audit failed:',e.message);process.exit(1);});
+          NODE
