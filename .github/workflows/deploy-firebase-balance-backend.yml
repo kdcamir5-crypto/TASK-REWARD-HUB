@@ -16,6 +16,9 @@ jobs:
     if: ${{ inputs.confirm == 'DEPLOY_RTDB_RULES_NOW' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Authenticate and deploy RTDB rules through the Realtime Database REST API
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
