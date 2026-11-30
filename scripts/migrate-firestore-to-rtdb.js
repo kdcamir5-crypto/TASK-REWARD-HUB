@@ -34,7 +34,7 @@ function stable(value) {
 function convert(value) {
   if (value === null) return { __firestoreType: 'null' };
   if (value === undefined) return { __firestoreType: 'undefined' };
-  if (value instanceof admin.firestore.Timestamp) return { __firestoreType: 'timestamp', millis: value.toMillis(), iso: value.toDate().toISOString() };
+  if (value instanceof admin.firestore.Timestamp) return { __firestoreType: 'timestamp', seconds: value.seconds, nanoseconds: value.nanoseconds, millis: value.toMillis(), iso: value.toDate().toISOString() };
   if (value instanceof admin.firestore.GeoPoint) return { __firestoreType: 'geopoint', latitude: value.latitude, longitude: value.longitude };
   if (value instanceof admin.firestore.DocumentReference) return { __firestoreType: 'reference', path: value.path };
   if (Buffer.isBuffer(value) || value instanceof Uint8Array) return { __firestoreType: 'bytes', base64: Buffer.from(value).toString('base64') };
