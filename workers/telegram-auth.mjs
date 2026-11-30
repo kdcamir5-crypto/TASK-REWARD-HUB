@@ -338,6 +338,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    const account=await (dependencies.checkAccount||checkAccount)(claims.sub,await access(),fetcher);
    if(claims.auth_time<Number(account.validSince||0))fail('INVALID_TOKEN');
    await (dependencies.requireAdmin||requireRtdbAdmin)(claims.sub,store);
+   if(body.action==='verify')return reply({ok:true,admin:true,uid:claims.sub});
    if(body.action==='list')return reply({ok:true,withdrawals:await listAdminWithdrawals(store)});
    if(body.action==='settle')return reply(await settleAdminWithdrawal(body,claims.sub,store));
    fail('INVALID_REQUEST',400);
