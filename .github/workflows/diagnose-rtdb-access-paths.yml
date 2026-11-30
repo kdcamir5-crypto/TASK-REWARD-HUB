@@ -92,7 +92,26 @@ jobs:
                 writeProbe.cleanupSucceeded=cleanup.ok;
               }catch(e){writeProbe.error=(writeProbe.error+'; cleanup: '+String(e.message||e)).slice(0,400);}
             }
-            console.log(JSON.stringify({project:sa.project_id,adminSdk:{read:adminRead,usersRootKeys:adminRootKeys,numericDirectBalances:adminNumericBalances,nestedNumericBalances:adminNestedBalances},oauthRest:{httpStatus:rest.status,read:rest.ok,error:restError,usersRootKeys:restRootKeys,numericDirectBalances:restNumericBalances,nestedNumericBalances:restNestedBalances},balancePathEtagReadOnly:etagStats,conditionalWriteProbe:writeProbe,noUserIdsOrValuesLogged:true,probeUsesOnlyTemporaryDiagnosticPath:true},null,2));
+            const priorWithdrawalKey='-P7fiJYgMOlDCF7p32S6';
+            const targetBalanceProbe={withdrawalReadStatus:null,withdrawalFound:false,balanceReadStatus:null,balanceEtagPresent:false,balanceType:'unavailable',balanceIsFiniteNumber:false,balanceMeetsOriginalDebit:null,error:''};
+            try{
+              const wr=await fetch(process.env.RTDB_URL+'/withdrawals/'+encodeURIComponent(priorWithdrawalKey)+'.json',{headers:{Authorization:'Bearer '+tokenData.access_token}});
+              targetBalanceProbe.withdrawalReadStatus=wr.status;
+              const wd=wr.ok?await wr.json():null;
+              targetBalanceProbe.withdrawalFound=!!(wd&&typeof wd.uid==='string');
+              if(targetBalanceProbe.withdrawalFound){
+                const br=await fetch(process.env.RTDB_URL+'/users/'+encodeURIComponent(wd.uid)+'/balance.json',{headers:{Authorization:'Bearer '+tokenData.access_token,'X-Firebase-ETag':'true'}});
+                targetBalanceProbe.balanceReadStatus=br.status;
+                targetBalanceProbe.balanceEtagPresent=!!br.headers.get('ETag');
+                if(br.ok){
+                  const value=await br.json();
+                  targetBalanceProbe.balanceType=value===null?'null':Array.isArray(value)?'array':typeof value;
+                  targetBalanceProbe.balanceIsFiniteNumber=typeof value==='number'&&Number.isFinite(value);
+                  targetBalanceProbe.balanceMeetsOriginalDebit=targetBalanceProbe.balanceIsFiniteNumber?value>=Number(wd.debitAmount):null;
+                }else targetBalanceProbe.error='Balance read returned HTTP '+br.status;
+              }
+            }catch(e){targetBalanceProbe.error=String(e.message||e).slice(0,200);}
+            console.log(JSON.stringify({project:sa.project_id,adminSdk:{read:adminRead,usersRootKeys:adminRootKeys,numericDirectBalances:adminNumericBalances,nestedNumericBalances:adminNestedBalances},oauthRest:{httpStatus:rest.status,read:rest.ok,error:restError,usersRootKeys:restRootKeys,numericDirectBalances:restNumericBalances,nestedNumericBalances:restNestedBalances},balancePathEtagReadOnly:etagStats,conditionalWriteProbe:writeProbe,targetBalanceProbe,noUserIdsOrBalanceValuesLogged:true,probeUsesOnlyTemporaryDiagnosticPath:true},null,2));
             await admin.app().delete();
           }
           main().catch(e=>{console.error('DIAGNOSTIC_FAILED='+String(e.message).slice(0,180));process.exit(1);});
