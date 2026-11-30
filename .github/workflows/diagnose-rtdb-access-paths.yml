@@ -1,0 +1,59 @@
+name: Diagnose RTDB Access Paths (Read Only)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/diagnose-rtdb-access-paths.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compare Admin SDK and REST access without logging user data
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+          RTDB_URL: https://reward-hub-bd-default-rtdb.firebaseio.com
+        run: |
+          npm install firebase-admin
+          node <<'NODE'
+          const crypto=require('crypto');
+          const admin=require('firebase-admin');
+          const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'');
+          if(sa.project_id!=='reward-hub-bd'||!sa.client_email||!sa.private_key)throw Error('Invalid service account');
+          const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+          async function main(){
+            admin.initializeApp({credential:admin.credential.cert(sa),databaseURL:process.env.RTDB_URL});
+            let adminRead=false,adminRootKeys=-1,adminNumericBalances=0,adminNestedBalances=0;
+            try{
+              const snap=await admin.database().ref('users').get();
+              const root=snap.val()||{};
+              adminRead=true;adminRootKeys=Object.keys(root).length;
+              for(const node of Object.values(root)){
+                if(typeof node==='number')adminNumericBalances++;
+                else if(node&&typeof node==='object'&&typeof node.balance==='number')adminNestedBalances++;
+              }
+            }catch(e){console.log('ADMIN_SDK_ERROR='+String(e.code||e.message).slice(0,100));}
+            const now=Math.floor(Date.now()/1000);
+            const unsigned=b64({alg:'RS256',typ:'JWT'})+'.'+b64({iss:sa.client_email,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+            const assertion=unsigned+'.'+crypto.sign('RSA-SHA256',Buffer.from(unsigned),sa.private_key).toString('base64url');
+            const tokenRes=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion})});
+            const tokenData=await tokenRes.json();
+            if(!tokenRes.ok||!tokenData.access_token)throw Error('OAuth token exchange failed: '+tokenRes.status);
+            const rest=await fetch(process.env.RTDB_URL+'/users.json',{headers:{Authorization:'Bearer '+tokenData.access_token}});
+            let restRoot=null,restError='';
+            try{const body=await rest.json();if(rest.ok)restRoot=body;else restError=typeof body.error==='string'?body.error:'non-JSON error';}catch{restError='invalid response';}
+            let restRootKeys=-1,restNumericBalances=0,restNestedBalances=0;
+            if(rest.ok){restRootKeys=Object.keys(restRoot||{}).length;for(const node of Object.values(restRoot||{})){if(typeof node==='number')restNumericBalances++;else if(node&&typeof node==='object'&&typeof node.balance==='number')restNestedBalances++;}}
+            console.log(JSON.stringify({project:sa.project_id,adminSdk:{read:adminRead,usersRootKeys:adminRootKeys,numericDirectBalances:adminNumericBalances,nestedNumericBalances:adminNestedBalances},oauthRest:{httpStatus:rest.status,read:rest.ok,error:restError,usersRootKeys:restRootKeys,numericDirectBalances:restNumericBalances,nestedNumericBalances:restNestedBalances},noUserIdsOrValuesLogged:true,readOnly:true},null,2));
+            await admin.app().delete();
+          }
+          main().catch(e=>{console.error('DIAGNOSTIC_FAILED='+String(e.message).slice(0,180));process.exit(1);});
+          NODE
