@@ -10,11 +10,16 @@ const validId = value => typeof value==='string' && /^[A-Za-z0-9_-]{1,128}$/.tes
 export async function adminDataAction(body, adminUid, store, now=Date.now()) {
   if (!body || typeof body!=='object' || Array.isArray(body)) fail('INVALID_REQUEST');
   const action=body.action;
+  if (action==='userSummary') {
+    if(typeof store.query!=='function') fail('RTDB_QUERY_UNAVAILABLE',503);
+    const keys=await store.query('users',{shallow:'true'});
+    return {ok:true,total:Object.keys(keys||{}).length,period:body.period||'7 Days',current:null,previous:null,missing:0,future:0,growth:'Unavailable'};
+  }
   if (action==='listUsers') {
     if (typeof store.query!=='function') fail('RTDB_QUERY_UNAVAILABLE',503);
     const cursor=typeof body.cursor==='string'?body.cursor:'';
     if (cursor && !/^[A-Za-z0-9_-]{1,128}$/.test(cursor)) fail('INVALID_CURSOR');
-    const result=await store.query('users',{orderBy:'"$key"',limitToFirst:'26',...(cursor?{startAt:JSON.stringify(cursor)}:{})});
+    const result=await store.query('users',{orderBy:'"$key"',limitToFirst:'27',...(cursor?{startAt:JSON.stringify(cursor)}:{})});
     const entries=Object.entries(result||{}).filter(([,v])=>v&&typeof v==='object'&&!Array.isArray(v));
     if(cursor&&entries[0]?.[0]===cursor)entries.shift();
     const more=entries.length>25,selected=entries.slice(0,25);
