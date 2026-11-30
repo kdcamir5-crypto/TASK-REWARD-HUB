@@ -1,0 +1,31 @@
+name: Test Firestore to RTDB Admin Migration
+
+on:
+  push:
+    branches: [firestore-admin-rtdb-migration]
+    paths:
+      - "workers/admin-rtdb.mjs"
+      - "workers/telegram-auth.mjs"
+      - "scripts/admin-rtdb.test.mjs"
+      - "scripts/withdrawal-admin.test.mjs"
+      - ".github/workflows/test-admin-rtdb-migration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check Worker syntax
+        run: |
+          node --check workers/admin-rtdb.mjs
+          node --check workers/telegram-auth.mjs
+      - name: Run RTDB admin and withdrawal tests
+        run: |
+          node --test scripts/admin-rtdb.test.mjs
+          node --test scripts/withdrawal-admin.test.mjs
