@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: firestore-to-rtdb-migration
+  cancel-in-progress: true
+
 jobs:
   migrate:
     runs-on: ubuntu-latest
