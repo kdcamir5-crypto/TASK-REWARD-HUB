@@ -42,101 +42,108 @@ async function requestJson(url,options={},fetcher=fetch){
 }
 async function oauth(sa,fetcher=fetch){
  const now=Math.floor(Date.now()/1000);if(oauthCache?.email===sa.client_email&&oauthCache.key===sa.private_key&&oauthCache.expires>now+60)return oauthCache.token;
- const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/userinfo.email',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+ const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/userinfo.email',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
  const d=await requestJson('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}).toString()},fetcher);
  if(typeof d.access_token!=='string')fail('SETUP_REQUIRED',503);oauthCache={email:sa.client_email,key:sa.private_key,token:d.access_token,expires:now+Math.min(Number(d.expires_in)||3600,3600)};return d.access_token;
 }
 function value(v){if('stringValue'in v)return v.stringValue;if('integerValue'in v)return Number(v.integerValue);if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;if('timestampValue'in v)return v.timestampValue;return null;}
 export class IdentityStore{
- constructor(project,authorize,fetcher=fetch,base='https://firestore.googleapis.com/v1'){this.root=base+'/projects/'+project+'/databases/(default)/documents';this.authorize=authorize;this.fetcher=fetcher;}
- async call(suffix,body,method='POST'){
-  try{return await requestJson(this.root+suffix,{method,headers:{Authorization:'Bearer '+await this.authorize(),'Content-Type':'application/json'},...(method==='GET'?{}:{body:JSON.stringify(body)})},this.fetcher);}catch(e){if(e.httpStatus===404&&method==='GET')return null;throw e;}
+ constructor(project,authorize,fetcher=fetch,base='https://reward-hub-bd-default-rtdb.firebaseio.com'){
+  this.root=base.replace(/\\/$/,'');this.authorize=authorize;this.fetcher=fetcher;
  }
- async get(path,transaction){const d=await this.call('/'+path+(transaction?'?transaction='+encodeURIComponent(transaction):''),null,'GET');return d?Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,value(v)])):null;}
- async read(paths,transaction){
-  const name=this.root.replace(/^https?:\/\/[^/]+\/v1\//,'');
-  const documents=paths.map(p=>name+'/'+p),responses=await this.call(':batchGet',{documents,transaction});
-  if(!Array.isArray(responses))fail('UPSTREAM_UNAVAILABLE',503);
-  return documents.map(n=>{const found=responses.find(r=>r.found?.name===n)?.found;return found?Object.fromEntries(Object.entries(found.fields||{}).map(([k,v])=>[k,value(v)])):null;});
+ async call(path,method='GET',body,extraHeaders={}){
+  const clean=String(path||'').replace(/^\\/+|\\/+$/g,'');
+  const url=this.root+'/'+(clean?clean.split('/').map(encodeURIComponent).join('/')+'.json':'.json');
+  try{
+   return await requestJson(url,{method,headers:{Authorization:'Bearer '+await this.authorize(),...(body===undefined?{}:{'Content-Type':'application/json'}),...extraHeaders},...(body===undefined?{}:{body:JSON.stringify(body)})},this.fetcher);
+  }catch(e){if(e.httpStatus===404&&method==='GET')return null;throw e;}
+ }
+ async get(path){return this.call(path);}
+ async read(paths){return Promise.all(paths.map(path=>this.get(path)));}
+ async transaction(path,mutate){
+  for(let attempt=0;attempt<8;attempt++){
+   const clean=String(path).replace(/^\\/+|\\/+$/g,'');
+   const url=this.root+'/'+clean.split('/').map(encodeURIComponent).join('/')+'.json';
+   const token=await this.authorize();
+   const response=await this.fetcher(url,{headers:{Authorization:'Bearer '+token,'X-Firebase-ETag':'true'},signal:AbortSignal.timeout(15000)});
+   if(!response.ok)fail('UPSTREAM_UNAVAILABLE',503);
+   const current=await response.json(),etag=response.headers.get('ETag');
+   if(!etag)fail('UPSTREAM_UNAVAILABLE',503);
+   const next=mutate(current);
+   if(next===undefined)return {committed:false,snapshot:current};
+   const put=await this.fetcher(url,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','If-Match':etag},body:JSON.stringify(next),signal:AbortSignal.timeout(15000)});
+   if(put.status===412)continue;
+   if(!put.ok)fail('UPSTREAM_UNAVAILABLE',503);
+   return {committed:true,snapshot:await put.json()};
+  }
+  fail('UPSTREAM_UNAVAILABLE',503);
  }
  async findUidByTelegramId(id){
-  // Existing users may already have their Telegram numeric ID stored on the
-  // Firestore users document. Query both common Firestore value types; never
-  // fall back to collectorId/referralCode or a client-supplied UID.
-  const name=this.root.replace(/^https?:\/\/[^/]+\/v1\//,'');
-  const found=new Map();
-  for(const fieldValue of [{stringValue:id},{integerValue:id}]){
-   const result=await this.call(':runQuery',{structuredQuery:{from:[{collectionId:'users'}],where:{fieldFilter:{field:{fieldPath:'telegramUserId'},op:'EQUAL',value:fieldValue}},limit:2}});
-   for(const row of Array.isArray(result)?result:[]){
-    const doc=row.document;if(!doc?.name)continue;
-    const prefix=name+'/users/';
-    if(!doc.name.startsWith(prefix))continue;
-    const uid=doc.name.slice(prefix.length);
-    if(uid&&uid.length<=128)found.set(uid,doc);
-   }
-   if(found.size>1)fail('IDENTITY_CONFLICT',409);
+  const users=await this.get('users')||{},found=[];
+  for(const [uid,node] of Object.entries(users)){
+   const profile=node&&node.profile&&typeof node.profile==='object'?node.profile:node;
+   if(String(profile?.telegramUserId??'')===id)found.push(uid);
+   if(found.length>1)fail('IDENTITY_CONFLICT',409);
   }
-  if(found.size!==1)fail(found.size?'IDENTITY_CONFLICT':'TELEGRAM_NOT_LINKED',409);
-  return found.keys().next().value;
+  if(found.length!==1)fail(found.length?'IDENTITY_CONFLICT':'TELEGRAM_NOT_LINKED',409);
+  return found[0];
  }
  async linkedUid(id){
   const identity=await this.get('telegramIdentities/'+id);
   if(identity){
    const uid=identity.uid;
-   if(typeof uid!=='string'||!uid.length||uid.length>128)fail('IDENTITY_CONFLICT',409);
-   const p=await this.get('users/'+encodeURIComponent(uid));
-   if(!p||p.telegramUserId!==id||identity.telegramUserId!==id)fail('IDENTITY_CONFLICT',409);
+   if(typeof uid!=='string'||!uid.length||uid.length>128||String(identity.telegramUserId)!==id)fail('IDENTITY_CONFLICT',409);
+   const node=await this.get('users/'+uid),p=node?.profile||node;
+   if(!p||String(p.telegramUserId)!==id)fail('IDENTITY_CONFLICT',409);
    return uid;
   }
-  const uid=await this.findUidByTelegramId(id);
-  const p=await this.get('users/'+encodeURIComponent(uid));
+  const uid=await this.findUidByTelegramId(id),node=await this.get('users/'+uid),p=node?.profile||node;
   if(!p)fail('PROFILE_MISSING',409);
   return uid;
  }
  async link(uid,id){
-  for(let attempt=0;attempt<4;attempt++){
-   const begun=await this.call(':beginTransaction',{options:{readWrite:{}}}),transaction=begun.transaction;let committed=false;
-   try{
-    const [identity,p]=await this.read(['telegramIdentities/'+id,'users/'+uid],transaction);
-    if(!p)fail('PROFILE_MISSING',409);
-    if((identity&&identity.uid!==uid)||(p.telegramUserId&&p.telegramUserId!==id))fail('IDENTITY_CONFLICT',409);
-    if(identity&&identity.telegramUserId!==id)fail('IDENTITY_CONFLICT',409);
-    if(identity&&p.telegramUserId===id)return;
-    const name=this.root.replace('https://firestore.googleapis.com/v1/','').replace(/^https?:\/\/[^/]+\/v1\//,'');
-    const idPath='telegramIdentities/'+id,userPath='users/'+uid;
-    const writes=[{update:{name:name+'/'+idPath,fields:{uid:{stringValue:uid},telegramUserId:{stringValue:id}}},updateMask:{fieldPaths:['uid','telegramUserId']},currentDocument:identity?{exists:true}:{exists:false},updateTransforms:[{fieldPath:'linkedAt',setToServerValue:'REQUEST_TIME'}]},
-      {update:{name:name+'/'+userPath,fields:{telegramUserId:{stringValue:id}}},updateMask:{fieldPaths:['telegramUserId']},currentDocument:{exists:true},updateTransforms:[{fieldPath:'telegramLinkedAt',setToServerValue:'REQUEST_TIME'}]}];
-    await this.call(':commit',{transaction,writes});committed=true;return;
-   }catch(e){if(attempt===3||!['ABORTED','FAILED_PRECONDITION','ALREADY_EXISTS'].includes(e.upstream))throw e;}
-   finally{if(!committed)try{await this.call(':rollback',{transaction});}catch(_){/* No tokens or profile data are logged. */}}
+  const lockPath='telegramIdentityLocks/'+id;
+  const lock=await this.transaction(lockPath,current=>{
+   if(current&&current.expiresAt>Date.now()&&current.uid!==uid)return undefined;
+   return {uid,expiresAt:Date.now()+30000};
+  });
+  if(!lock.committed)fail('IDENTITY_CONFLICT',409);
+  try{
+   const [identity,node]=await this.read(['telegramIdentities/'+id,'users/'+uid]);
+   const p=node?.profile||node;
+   if(!p)fail('PROFILE_MISSING',409);
+   if((identity&&identity.uid!==uid)||(p.telegramUserId&&String(p.telegramUserId)!==id))fail('IDENTITY_CONFLICT',409);
+   if(identity&&String(identity.telegramUserId)!==id)fail('IDENTITY_CONFLICT',409);
+   if(identity&&String(p.telegramUserId)===id)return;
+   const patch={};
+   patch['telegramIdentities/'+id]={uid,telegramUserId:id,linkedAt:Date.now()};
+   patch['users/'+uid+'/profile/telegramUserId']=id;
+   patch['users/'+uid+'/profile/telegramLinkedAt']=Date.now();
+   // Older RTDB layouts may store the profile fields directly under users/{uid}.
+   if(!node?.profile) { delete patch['users/'+uid+'/profile/telegramUserId']; delete patch['users/'+uid+'/profile/telegramLinkedAt']; patch['users/'+uid+'/telegramUserId']=id; patch['users/'+uid+'/telegramLinkedAt']=Date.now(); }
+   await this.call('','PATCH',patch);
+  }finally{
+   await this.transaction(lockPath,current=>current?.uid===uid?null:undefined).catch(()=>{});
   }
+ }
+ async createIfAbsent(path,value){
+  const result=await this.transaction(path,current=>current===null?value:undefined);
+  return result.committed;
  }
 }
 // Server-only, idempotent daily ticket creation. Clients never supply prize or UID.
 export const SPIN_PRIZES=Object.freeze([['BDT',100],['USD',20],['BDT',1000],['USD',500],['BDT',500],['USD',100],['BDT',200],['USD',50]].map(Object.freeze));
 export async function prepareDailySpins(store,uid,now=Date.now(),randomIndex=()=>crypto.getRandomValues(new Uint32Array(1))[0]%8){
- const day=Math.floor((now+21600000)/86400000),userPath='users/'+encodeURIComponent(uid);
- const paths=[userPath,...[1,2].map(slot=>userPath+'/spinTickets/'+day+'_'+slot)];
- for(let attempt=0;attempt<4;attempt++){
-  const {transaction}=await store.call(':beginTransaction',{options:{readWrite:{}}});let committed=false;
-  try{
-   const [profile,...tickets]=await store.read(paths,transaction);
-   if(!profile)fail('PROFILE_MISSING',409);
-   const name=store.root.replace(/^https?:\/\/[^/]+\/v1\//,'');
-   const writes=[];
-   tickets.forEach((ticket,index)=>{
-    // Never replace an existing ticket: repeated calls must not reroll an unclaimed prize.
-    if(ticket)return;
-    const rewardIndex=randomIndex(),prize=SPIN_PRIZES[rewardIndex];
-    if(!Number.isInteger(rewardIndex)||!prize)fail('SERVER_UNAVAILABLE',503);
-    const fields={uid:{stringValue:uid},day:{integerValue:String(day)},slot:{integerValue:String(index+1)},rewardIndex:{integerValue:String(rewardIndex)},currency:{stringValue:prize[0]},amountMinor:{integerValue:String(prize[1])},claimed:{booleanValue:false},claimedAt:{nullValue:null}};
-    writes.push({update:{name:name+'/'+paths[index+1],fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}]});
-   });
-   if(!writes.length)return {day,prepared:0};
-   await store.call(':commit',{transaction,writes});committed=true;return {day,prepared:writes.length};
-  }catch(e){if(attempt===3||!['ABORTED','FAILED_PRECONDITION','ALREADY_EXISTS'].includes(e.upstream))throw e;}
-  finally{if(!committed)try{await store.call(':rollback',{transaction});}catch(_){}}
+ const day=Math.floor((now+21600000)/86400000),node=await store.get('users/'+uid);
+ if(!node)fail('PROFILE_MISSING',409);
+ let prepared=0;
+ for(const slot of [1,2]){
+  const rewardIndex=randomIndex(),prize=SPIN_PRIZES[rewardIndex];
+  if(!Number.isInteger(rewardIndex)||!prize)fail('SERVER_UNAVAILABLE',503);
+  const ticket={uid,day,slot,rewardIndex,currency:prize[0],amountMinor:prize[1],claimed:false,claimedAt:null,createdAt:Date.now()};
+  if(await store.createIfAbsent('users/'+uid+'/spinTickets/'+day+'_'+slot,ticket))prepared++;
  }
+ return {day,prepared};
 }
 export async function readBalance(uid,accessToken,fetcher=fetch){
  if(typeof uid!=='string'||!uid.length||uid.length>128)fail('IDENTITY_CONFLICT',409);
@@ -174,7 +181,7 @@ export async function passwordLogin(body, store, access, sa, fetcher=fetch, deps
  if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof body.password!=='string'||!body.password||body.password.length>4096)fail('INVALID_CREDENTIALS');
  const alias=await store.get('usernameClaims/'+username);
  if(!alias||alias.username!==username||typeof alias.uid!=='string')fail('INVALID_CREDENTIALS');
- const profile=await store.get('users/'+alias.uid);
+ const userNode=await store.get('users/'+alias.uid);const profile=userNode?.profile||userNode;
  if(!profile||profile.usernameLower!==username)fail('INVALID_CREDENTIALS');
  const account=await (deps.checkAccount||checkAccount)(alias.uid,await access(),fetcher);
  if(typeof account.email!=='string')fail('INVALID_CREDENTIALS');
@@ -190,7 +197,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  const origin=request.headers.get('Origin'),url=new URL(request.url),headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',Vary:'Origin'};
  if(origin===ORIGIN){headers['Access-Control-Allow-Origin']=ORIGIN;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:4,automaticBalanceRestore:true,instantSpinPreparation:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:5,storage:'rtdb',automaticBalanceRestore:true,instantSpinPreparation:true});}
  if(origin!==ORIGIN)return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(request.method!=='POST'||!['/login','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
