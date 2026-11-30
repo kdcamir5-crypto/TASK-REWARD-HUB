@@ -1,0 +1,54 @@
+name: Crosscheck Linked Telegram IDs in Related Collections (Read Only)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/crosscheck-related-telegram-identities.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crosscheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compare known Telegram IDs against related collection keys and fields
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+        run: |
+          npm install firebase-admin
+          node <<'NODE'
+          const admin=require('firebase-admin');
+          const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'');
+          if(sa.project_id!=='reward-hub-bd')throw Error('Wrong Firebase project');
+          admin.initializeApp({credential:admin.credential.cert(sa)});
+          async function main(){
+            const db=admin.firestore();
+            const users=await db.collection('users').get();
+            const linked=users.docs.map(d=>({uid:d.id,id:String(d.get('telegramUserId')||'')})).filter(x=>/^\d+$/.test(x.id));
+            const ids=new Set(linked.map(x=>x.id));
+            const targets=['collectorIds','publicLeaderboard','referrals','telegramIdentities','telegramLinkRequests'];
+            const result={knownLinkedTelegramIds:ids.size,collections:{}};
+            for(const name of targets){
+              const snap=await db.collection(name).get();
+              let docIdMatches=0,collectorIdMatches=0,uidMatches=0,matchedLinkedUid=0;
+              for(const d of snap.docs){
+                const data=d.data(),docId=d.id;
+                if(ids.has(docId))docIdMatches++;
+                if(typeof data.collectorId==='string'&&ids.has(data.collectorId))collectorIdMatches++;
+                if(typeof data.uid==='string'&&linked.some(x=>x.uid===data.uid))matchedLinkedUid++;
+                if(linked.some(x=>x.uid===data.uid))uidMatches++;
+              }
+              result.collections[name]={documents:snap.size,docIdMatches,collectorIdMatches,linkedUserUidReferences:uidMatches,uniqueLinkedUserUidReferences:new Set(snap.docs.map(d=>d.get('uid')).filter(u=>typeof u==='string'&&linked.some(x=>x.uid===u))).size};
+            }
+            console.log('CROSSCHECK='+JSON.stringify(result));
+            console.log('READ_ONLY: no identifiers, document IDs, or field values logged.');
+            await admin.app().delete();
+          }
+          main().catch(e=>{console.error('Crosscheck failed: '+e.message);process.exit(1);});
+          NODE
