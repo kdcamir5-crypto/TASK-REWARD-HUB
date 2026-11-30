@@ -411,7 +411,10 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
  if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:7,storage:'rtdb',automaticBalanceRestore:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true});}
  if(request.method==='GET'&&url.pathname==='/monetag/postback'){
-  try{serviceAccount(env);const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(serviceAccount(env),fetcher));const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);const result=await monetagPostback(url,env,store);return reply(result,200);}catch(e){return reply({ok:false,code:e?.code||'POSTBACK_FAILED'},Number.isInteger(e?.status)?e.status:503);}
+  const p=url.searchParams;
+  const diagnostic={ymid:p.get('ymid')||'',zoneId:p.get('zone_id')||'',eventType:p.get('event_type')||'',rewardEventType:p.get('reward_event_type')||'',requestVar:p.get('request_var')||'',hasSecret:!!p.get('secret'),hasTelegramId:!!p.get('telegram_id')};
+  console.log('[Monetag postback received]',diagnostic);
+  try{serviceAccount(env);const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(serviceAccount(env),fetcher));const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);const result=await monetagPostback(url,env,store);console.log('[Monetag postback accepted]',{ymid:diagnostic.ymid,credited:result.credited===true,ignored:result.ignored===true,duplicate:result.duplicate===true});return reply(result,200);}catch(e){console.error('[Monetag postback rejected]',{...diagnostic,code:e?.code||'POSTBACK_FAILED',status:Number.isInteger(e?.status)?e.status:503});return reply({ok:false,code:e?.code||'POSTBACK_FAILED'},Number.isInteger(e?.status)?e.status:503);}
  }
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
