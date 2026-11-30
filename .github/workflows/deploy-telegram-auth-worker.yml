@@ -28,6 +28,5 @@ jobs:
           fi
           npx --yes wrangler@4 deploy workers/telegram-auth.mjs \
             --name task-reward-hub-telegram-auth \
-            --account-id "$CLOUDFLARE_ACCOUNT_ID" \
             --compatibility-date 2026-11-29 \
             --keep-vars
