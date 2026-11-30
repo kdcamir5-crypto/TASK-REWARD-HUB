@@ -49,7 +49,7 @@ jobs:
                 if(t==='map')visit(val,path,depth+1);
               }
             }
-            for(const doc of snap.docs)visit(doc.data(),' ',0);
+            for(const doc of snap.docs)visit(doc.data(),'',0);
             const normalized={};
             for(const [k,v] of Object.entries(fields)){
               const path=k.trim();
