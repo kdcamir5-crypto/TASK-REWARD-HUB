@@ -42,7 +42,7 @@ async function requestJson(url,options={},fetcher=fetch){
 }
 async function oauth(sa,fetcher=fetch){
  const now=Math.floor(Date.now()/1000);if(oauthCache?.email===sa.client_email&&oauthCache.key===sa.private_key&&oauthCache.expires>now+60)return oauthCache.token;
- const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/userinfo.email',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+ const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/userinfo.email',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
  const d=await requestJson('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}).toString()},fetcher);
  if(typeof d.access_token!=='string')fail('SETUP_REQUIRED',503);oauthCache={email:sa.client_email,key:sa.private_key,token:d.access_token,expires:now+Math.min(Number(d.expires_in)||3600,3600)};return d.access_token;
 }
@@ -261,14 +261,11 @@ async function adminAdjustBalance(body,telegramId,env,store){
 }
 
 
-// Admin-panel access is verified server-side against the existing Firestore users/{uid}.role.
-async function requireFirestoreAdmin(uid,access,fetcher=fetch){
- const token=await access();
- const url='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/users/'+encodeURIComponent(uid);
- let doc;
- try{doc=await requestJson(url,{headers:{Authorization:'Bearer '+token}},fetcher);}
- catch(e){if(e.httpStatus===404)fail('ADMIN_REQUIRED',403);throw e;}
- if(doc?.fields?.role?.stringValue!=='admin')fail('ADMIN_REQUIRED',403);
+// Admin-panel access is checked against the migrated RTDB users/{uid}/profile.role.
+async function requireRtdbAdmin(uid,store){
+ const node=await store.get('users/'+uid);
+ const profile=node?.profile&&typeof node.profile==='object'?node.profile:node;
+ if(profile?.role!=='admin')fail('ADMIN_REQUIRED',403);
 }
 async function listAdminWithdrawals(store){
  const node=await store.get('withdrawals')||{};
@@ -340,7 +337,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
    const account=await (dependencies.checkAccount||checkAccount)(claims.sub,await access(),fetcher);
    if(claims.auth_time<Number(account.validSince||0))fail('INVALID_TOKEN');
-   await (dependencies.requireAdmin||requireFirestoreAdmin)(claims.sub,access,fetcher);
+   await (dependencies.requireAdmin||requireRtdbAdmin)(claims.sub,store);
    if(body.action==='list')return reply({ok:true,withdrawals:await listAdminWithdrawals(store)});
    if(body.action==='settle')return reply(await settleAdminWithdrawal(body,claims.sub,store));
    fail('INVALID_REQUEST',400);
