@@ -1,0 +1,67 @@
+name: Inventory Firestore User Fields (Read Only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Aggregate field names and data types only
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+        run: |
+          npm install firebase-admin
+          node <<'NODE'
+          const admin=require('firebase-admin');
+          const sensitiveName=/telegram|user.?id|uid|account|auth|phone|mobile|email|collector|referral|balance|wallet|profile|member|customer|login|identity/i;
+          function kind(v){
+            if(v===null)return 'null';
+            if(Array.isArray(v))return 'array';
+            if(v instanceof Date)return 'date';
+            if(typeof v==='number')return Number.isInteger(v)?'integer':'number';
+            if(typeof v==='string')return 'string';
+            if(typeof v==='boolean')return 'boolean';
+            if(v&&typeof v==='object'&&typeof v.toDate==='function')return 'timestamp';
+            if(v&&typeof v==='object')return 'map';
+            return typeof v;
+          }
+          async function main(){
+            const raw=process.env.FIREBASE_SERVICE_ACCOUNT;
+            if(!raw)throw Error('Missing service account secret');
+            const sa=JSON.parse(raw);
+            if(sa.project_id!=='reward-hub-bd')throw Error('Wrong Firebase project');
+            admin.initializeApp({credential:admin.credential.cert(sa)});
+            const snap=await admin.firestore().collection('users').get();
+            const fields={};
+            function visit(obj,prefix,depth){
+              if(!obj||typeof obj!=='object'||Array.isArray(obj)||depth>4)return;
+              for(const [key,val] of Object.entries(obj)){
+                const path=prefix?prefix+'.'+key:key;
+                if(!fields[path])fields[path]={documents:0,types:{}};
+                fields[path].documents++;
+                const t=kind(val);
+                fields[path].types[t]=(fields[path].types[t]||0)+1;
+                if(t==='map')visit(val,path,depth+1);
+              }
+            }
+            for(const doc of snap.docs)visit(doc.data(),' ',0);
+            const normalized={};
+            for(const [k,v] of Object.entries(fields)){
+              const path=k.trim();
+              normalized[path]=v;
+            }
+            const sorted=Object.fromEntries(Object.entries(normalized).sort(([a],[b])=>a.localeCompare(b)));
+            const candidates=Object.fromEntries(Object.entries(sorted).filter(([k])=>sensitiveName.test(k)));
+            console.log('USER_DOC_COUNT='+snap.size);
+            console.log('ALL_FIELD_NAMES_AND_TYPE_COUNTS='+JSON.stringify(sorted));
+            console.log('IDENTITY_AND_BALANCE_RELATED_FIELDS='+JSON.stringify(candidates));
+            console.log('PRIVACY: no field values, document IDs, names, phone numbers, emails, or balance amounts were logged. READ ONLY; no writes.');
+            await admin.app().delete();
+          }
+          main().catch(e=>{console.error('Inventory failed:',e.message);process.exit(1);});
+          NODE
