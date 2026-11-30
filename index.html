@@ -246,7 +246,7 @@
 </section>
 <section class="page" id="ads">
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Ads</div><div class="page-sub">Watch ads & earn</div></div></header>
-<div class="ads-content"><div class="stats"><div class="stat"><strong>30/30</strong><span>Ready</span></div><div class="stat"><strong>1 Taka</strong><span>Per ad</span></div><div class="stat"><strong>0 Taka</strong><span>Earned (24h)</span></div></div>
+<div class="ads-content"><div class="stats"><div class="stat"><strong id="ads-remaining">লোড হচ্ছে</strong><span>আজকের বিজ্ঞাপন</span></div><div class="stat"><strong id="ads-rate">৳1.00</strong><span>প্রতি বিজ্ঞাপন</span></div><div class="stat"><strong id="ads-earned">৳0.00</strong><span>আজকের আয়</span></div></div>
 <div id="ad-list"></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
 <section class="page" id="wallet">
@@ -394,7 +394,7 @@ function toggleGlobalSupport(force){const root=document.getElementById('global-s
 function openSupportContact(channel){const url=channel==='whatsapp'?WHATSAPP_URL:TELEGRAM_URL;const placeholder=url.includes('XXXXXXXXX')||url.includes('YourSupportUsername');if(placeholder){toast(channel==='whatsapp'?'কোডে WHATSAPP_URL-এ আপনার নম্বর বসান':'কোডে TELEGRAM_URL-এ আপনার ইউজারনেম বসান');return;}window.open(url,'_blank','noopener,noreferrer');}
 document.addEventListener('keydown',function(event){if(event.key==='Escape')toggleGlobalSupport(false);});
 
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','leaderboard'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='leaderboard')renderLeaderboard();window.scrollTo({top:0,behavior:'instant'});}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','leaderboard'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='leaderboard')renderLeaderboard();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
 let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
 function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='nagad'){label.textContent='Nagad Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to Nagad';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
 function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
@@ -549,6 +549,54 @@ restoreTelegramAccount();
 loadDailySpinStatus();
 
 let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
-const list=document.getElementById('ad-list');for(let i=1;i<=30;i++){const row=document.createElement('div');row.className='ad-row';row.innerHTML='<div class="globe">◎</div><div class="ad-info"><strong>Ad '+i+'</strong><span>Watch 15 seconds</span></div><button class="earn-btn" type="button">+1 Taka</button>';row.querySelector('button').addEventListener('click',()=>toast('বিজ্ঞাপন দেখার সিস্টেম এখনো সংযুক্ত করা হয়নি'));list.appendChild(row)}
+let adsBusy=false,adsStatus={active:false,rewardMinor:100,dailyLimit:50,used:0,earnedMinor:0};
+function renderAdsStatus(data){
+ adsStatus={...adsStatus,...data};
+ const remaining=Math.max(0,(Number(data.dailyLimit)||50)-(Number(data.used)||0));
+ const left=document.getElementById('ads-remaining'),rate=document.getElementById('ads-rate'),earned=document.getElementById('ads-earned');
+ if(left)left.textContent=(data.used||0)+'/'+(data.dailyLimit||50);
+ if(rate)rate.textContent='৳'+((data.rewardMinor||100)/100).toFixed(2);
+ if(earned)earned.textContent='৳'+((data.earnedMinor||0)/100).toFixed(2);
+ const list=document.getElementById('ad-list');if(!list)return;
+ const label=!data.active?'বিজ্ঞাপন আপাতত বন্ধ আছে':remaining<=0?'আজকের বিজ্ঞাপনের সীমা শেষ':'যাচাইকৃত বিজ্ঞাপনে ৳'+((data.rewardMinor||100)/100).toFixed(2)+' পাবেন';
+ list.innerHTML='<div class="ad-row"><div class="globe">▶</div><div class="ad-info"><strong>Monetag Rewarded Ad</strong><span>'+label+'</span></div><button class="earn-btn" type="button" '+(!data.active||remaining<=0||adsBusy?'disabled':'')+'>'+(adsBusy?'অপেক্ষা করুন…':'বিজ্ঞাপন দেখুন')+'</button></div><p style="font-size:12px;color:#8b93a7;text-align:center;margin:12px 4px">শুধু Monetag-এর যাচাইকৃত বিজ্ঞাপনের জন্যই মূল Wallet-এ টাকা যোগ হবে।</p>';
+ const button=list.querySelector('button');if(button)button.addEventListener('click',watchMonetagAd);
+}
+async function refreshAdsStatus(ymid=null){
+ const tg=window.Telegram&&window.Telegram.WebApp;if(!tg?.initData)return;
+ try{
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/ads/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...(ymid?{ymid}:{})}),cache:'no-store'});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'ADS_STATUS_FAILED');
+  if(typeof data.earnedMinor!=='number')data.earnedMinor=0;
+  renderAdsStatus(data);if(typeof data.balance==='number')renderAccountBalance(data.balance);
+  return data;
+ }catch(error){const list=document.getElementById('ad-list');if(list)list.innerHTML='<p style="text-align:center;color:#d97757;padding:18px">বিজ্ঞাপনের তথ্য লোড হয়নি। আবার চেষ্টা করুন।</p>';console.warn('Ads status failed:',error?.message||'unknown');}
+}
+async function watchMonetagAd(){
+ if(adsBusy)return;
+ const tg=window.Telegram&&window.Telegram.WebApp;
+ if(!tg?.initData){toast('Telegram Mini App থেকে বিজ্ঞাপন দেখুন');return;}
+ if(typeof window.show_12051888!=='function'){toast('বিজ্ঞাপনের SDK লোড হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');return;}
+ if(!adsStatus.active){toast('বিজ্ঞাপন আপাতত বন্ধ আছে');return;}
+ if(Number(adsStatus.used)>=Number(adsStatus.dailyLimit)){toast('আজকের বিজ্ঞাপন দেখার সীমা শেষ');return;}
+ adsBusy=true;renderAdsStatus(adsStatus);
+ try{
+  const create=await fetch(TELEGRAM_AUTH_WORKER+'/ads/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  const session=await create.json();if(!create.ok||!session.ok)throw new Error(session.code||'AD_SESSION_FAILED');
+  const result=await window.show_12051888({ymid:session.ymid,requestVar:'daily_reward'});
+  if(result?.reward_event_type!=='valued'){toast('এই বিজ্ঞাপনের জন্য Monetag পুরস্কার নিশ্চিত করেনি।');await refreshAdsStatus();return;}
+  toast('বিজ্ঞাপন যাচাই হয়েছে। Wallet আপডেট হচ্ছে…');
+  for(let attempt=0;attempt<15;attempt++){
+   await new Promise(resolve=>setTimeout(resolve,1000));
+   const status=await refreshAdsStatus(session.ymid);
+   if(status?.sessionStatus==='credited'){toast('অভিনন্দন! ৳'+(session.rewardMinor/100).toFixed(2)+' আপনার Wallet-এ যোগ হয়েছে।');return;}
+  }
+  toast('বিজ্ঞাপন যাচাই হয়েছে; সার্ভার পোস্টব্যাক এলে টাকা স্বয়ংক্রিয়ভাবে যোগ হবে।');
+ }catch(error){
+  const messages={DAILY_AD_LIMIT:'আজকের বিজ্ঞাপনের সীমা শেষ।',ADS_DISABLED:'বিজ্ঞাপন আপাতত বন্ধ আছে।',EMPTY_FEED:'এখন কোনো বিজ্ঞাপন পাওয়া যাচ্ছে না।',TIMEOUT:'বিজ্ঞাপন লোড হতে সময় লাগছে।'};
+  toast(messages[error?.message]||'বিজ্ঞাপন দেখানো যায়নি। পরে আবার চেষ্টা করুন।');
+ }finally{adsBusy=false;await refreshAdsStatus();}
+}
 </script>
+<script src='//libtl.com/sdk.js' data-zone='12051888' data-sdk='show_12051888'></script>
 </body></html>
