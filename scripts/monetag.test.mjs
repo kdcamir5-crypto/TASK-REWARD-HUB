@@ -35,7 +35,8 @@ test('Monetag non-valued or wrong-zone postbacks never credit',async()=>{
  const session=await createMonetagAdSession(store,'u1','123456789',1000);
  const env={MONETAG_POSTBACK_SECRET:secret};
  const nonValued=await monetagPostback(postback(session.ymid,{reward_event_type:'non_valued'}),env,store,2000);assert.equal(nonValued.ignored,true);
- const click=await monetagPostback(postback(session.ymid,{event_type:'click'}),env,store,2000);assert.equal(click.ignored,true);\n await assert.rejects(()=>monetagPostback(postback(session.ymid,{zone_id:'999'}),env,store,2000),/POSTBACK_INVALID_EVENT/);
+ const click=await monetagPostback(postback(session.ymid,{event_type:'click'}),env,store,2000);assert.equal(click.ignored,true);
+ await assert.rejects(()=>monetagPostback(postback(session.ymid,{zone_id:'999'}),env,store,2000),/POSTBACK_INVALID_EVENT/);
  assert.equal(store.data.users.u1.balance,10);
 });
 test('Monetag postback requires secret and matching Telegram identity',async()=>{
