@@ -132,19 +132,35 @@ export class IdentityStore{
   return result.committed;
  }
 }
-// Server-only, idempotent daily ticket creation. Clients never supply prize or UID.
-export const SPIN_PRIZES=Object.freeze([['BDT',100],['USD',20],['BDT',1000],['USD',500],['BDT',500],['USD',100],['BDT',200],['USD',50]].map(Object.freeze));
-export async function prepareDailySpins(store,uid,now=Date.now(),randomIndex=()=>crypto.getRandomValues(new Uint32Array(1))[0]%8){
- const day=Math.floor((now+21600000)/86400000),node=await store.get('users/'+uid);
- if(!node)fail('PROFILE_MISSING',409);
- let prepared=0;
- for(const slot of [1,2]){
-  const rewardIndex=randomIndex(),prize=SPIN_PRIZES[rewardIndex];
-  if(!Number.isInteger(rewardIndex)||!prize)fail('SERVER_UNAVAILABLE',503);
-  const ticket={uid,day,slot,rewardIndex,currency:prize[0],amountMinor:prize[1],claimed:false,claimedAt:null,createdAt:Date.now()};
-  if(await store.createIfAbsent('users/'+uid+'/spinTickets/'+day+'_'+slot,ticket))prepared++;
- }
- return {day,prepared};
+// Server-authoritative daily spin. One claim per Bangladesh calendar day.
+export const SPIN_PRIZES=Object.freeze([0.1,0.2,0.5,0.7,1,0.8,0,5]);
+function dhakaDay(now=Date.now()){return Math.floor((now+21600000)/86400000);}
+function secureSpinIndex(){const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);return bytes[0]%SPIN_PRIZES.length;}
+export async function dailySpinStatus(store,uid,now=Date.now()){
+ const user=await store.get('users/'+uid);
+ if(!user||typeof user!=='object'||Array.isArray(user))fail('PROFILE_MISSING',409);
+ if(typeof user.balance!=='number'||!Number.isFinite(user.balance)||user.balance<0)fail('BALANCE_NOT_FOUND',404);
+ const day=dhakaDay(now),claim=user.spinClaims&&typeof user.spinClaims==='object'?user.spinClaims[String(day)]:null;
+ return {day,available:!claim,claimed:!!claim,prize:claim?.amount??null,balance:user.balance};
+}
+export async function claimDailySpin(store,uid,now=Date.now(),randomIndex=secureSpinIndex){
+ if(typeof uid!=='string'||!uid.length||uid.length>128)fail('IDENTITY_CONFLICT',409);
+ const day=dhakaDay(now),key=String(day),index=randomIndex(),amount=SPIN_PRIZES[index];
+ if(!Number.isInteger(index)||amount===undefined)fail('SERVER_UNAVAILABLE',503);
+ const tx=await store.transaction('users/'+uid,current=>{
+  if(!current||typeof current!=='object'||Array.isArray(current))fail('PROFILE_MISSING',409);
+  if(typeof current.balance!=='number'||!Number.isFinite(current.balance)||current.balance<0)fail('BALANCE_NOT_FOUND',404);
+  const claims=current.spinClaims&&typeof current.spinClaims==='object'?current.spinClaims:{};
+  if(claims[key])return undefined;
+  const balance=Number((current.balance+amount).toFixed(2));
+  if(!Number.isFinite(balance))fail('SPIN_CREDIT_FAILED',503);
+  const next={...current,balance,spinClaims:{...claims,[key]:{day,amount,rewardIndex:index,currency:'BDT',claimedAt:now}}};
+  delete next.spinTickets;
+  return next;
+ });
+ const user=tx.snapshot,claim=user?.spinClaims?.[key];
+ if(!user||typeof user.balance!=='number'||!claim)fail('SPIN_CLAIM_FAILED',503);
+ return {ok:true,day,claimed:true,alreadyClaimed:!tx.committed,prize:claim.amount,rewardIndex:claim.rewardIndex,balance:user.balance};
 }
 export async function readBalance(uid,accessToken,fetcher=fetch){
  if(typeof uid!=='string'||!uid.length||uid.length>128)fail('IDENTITY_CONFLICT',409);
@@ -324,10 +340,10 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  const allowedOrigins=[ORIGIN,'https://task-reward-hub-admin.pages.dev'];
  if(allowedOrigins.includes(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:6,storage:'rtdb',automaticBalanceRestore:true,instantSpinPreparation:true,adminWithdrawals:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:6,storage:'rtdb',automaticBalanceRestore:true,dailyServerSpin:true,adminWithdrawals:true});}
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/link','/password-login','/spin/status','/spin/claim'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
@@ -356,13 +372,13 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
    return reply({ok:true,balance});
   }
-  if(url.pathname==='/spin/prepare'){
-   const bearer=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
-   const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
-   const account=await (dependencies.checkAccount||checkAccount)(claims.sub,await access(),fetcher);
-   if(claims.auth_time<Number(account.validSince||0))fail('INVALID_TOKEN');
-   const prepared=await (dependencies.prepareDailySpins||prepareDailySpins)(store,claims.sub);
-   return reply({ok:true,...prepared});
+  if(url.pathname==='/spin/status'||url.pathname==='/spin/claim'){
+   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const uid=await store.linkedUid(telegram.id);
+   const result=url.pathname==='/spin/status'
+    ? await (dependencies.dailySpinStatus||dailySpinStatus)(store,uid)
+    : await (dependencies.claimDailySpin||claimDailySpin)(store,uid);
+   return reply({ok:true,...result});
   }
   if(url.pathname==='/password-login')return reply(await passwordLogin(body,store,access,sa,fetcher,dependencies));
   const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
