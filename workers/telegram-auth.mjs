@@ -66,14 +66,15 @@ export class IdentityStore{
    const url=this.root+'/'+clean.split('/').map(encodeURIComponent).join('/')+'.json';
    const token=await this.authorize();
    const response=await this.fetcher(url,{headers:{Authorization:'Bearer '+token,'X-Firebase-ETag':'true'},signal:AbortSignal.timeout(15000)});
-   if(!response.ok){const e=new AuthError('RTDB_TRANSACTION_READ_FAILED',503);e.httpStatus=response.status;throw e;}
+   if(!response.ok){let detail='';try{detail=(await response.text()).slice(0,500);}catch(_){}const e=new AuthError('RTDB_TRANSACTION_READ_FAILED',503);e.httpStatus=response.status;e.firebaseMessage=detail;throw e;}
    const current=await response.json(),etag=response.headers.get('ETag');
    if(!etag)fail('RTDB_ETAG_MISSING',503);
    const next=mutate(current);
    if(next===undefined)return {committed:false,snapshot:current};
-   const put=await this.fetcher(url,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','If-Match':etag},body:JSON.stringify(next),signal:AbortSignal.timeout(15000)});
+   let put;
+   try{put=await this.fetcher(url,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','If-Match':etag},body:JSON.stringify(next),signal:AbortSignal.timeout(15000)});}catch(error){const e=new AuthError('RTDB_TRANSACTION_WRITE_NETWORK_FAILED',503);e.firebaseMessage=String(error?.message||error).slice(0,300);throw e;}
    if(put.status===412)continue;
-   if(!put.ok){const e=new AuthError('RTDB_TRANSACTION_WRITE_FAILED',503);e.httpStatus=put.status;throw e;}
+   if(!put.ok){let detail='';try{detail=(await put.text()).slice(0,500);}catch(_){}const e=new AuthError('RTDB_TRANSACTION_WRITE_FAILED',503);e.httpStatus=put.status;e.firebaseMessage=detail;throw e;}
    return {committed:true,snapshot:await put.json()};
   }
   fail('UPSTREAM_UNAVAILABLE',503);
@@ -221,7 +222,7 @@ async function submitWithdrawal(body,telegramId,store){
    return Number((current-pack.debit).toFixed(2));
   });
  }catch(error){
-  const diagnostic={status:"failed",lastError:"balance_transaction_failed",diagnosticCode:String(error?.code||error?.name||"unknown").slice(0,100),lastErrorHttpStatus:Number.isFinite(error?.httpStatus)?error.httpStatus:null,resolvedAt:Date.now()};
+  const diagnostic={status:"failed",lastError:"balance_transaction_failed",diagnosticCode:String(error?.code||error?.name||"unknown").slice(0,100),lastErrorHttpStatus:Number.isFinite(error?.httpStatus)?error.httpStatus:null,lastErrorDetail:String(error?.firebaseMessage||error?.message||'').slice(0,500),resolvedAt:Date.now()};
   await store.call("withdrawals/"+key,"PATCH",diagnostic).catch(()=>{});
   fail("WITHDRAWAL_CHECKING",503);
  }
