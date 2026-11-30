@@ -42,7 +42,7 @@ async function requestJson(url,options={},fetcher=fetch){
 }
 async function oauth(sa,fetcher=fetch){
  const now=Math.floor(Date.now()/1000);if(oauthCache?.email===sa.client_email&&oauthCache.key===sa.private_key&&oauthCache.expires>now+60)return oauthCache.token;
- const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/userinfo.email',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+ const assertion=await signJwt(sa,{iss:sa.client_email,scope:'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/userinfo.email',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
  const d=await requestJson('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}).toString()},fetcher);
  if(typeof d.access_token!=='string')fail('SETUP_REQUIRED',503);oauthCache={email:sa.client_email,key:sa.private_key,token:d.access_token,expires:now+Math.min(Number(d.expires_in)||3600,3600)};return d.access_token;
 }
@@ -260,20 +260,91 @@ async function adminAdjustBalance(body,telegramId,env,store){
  return {ok:true,balance:tx.snapshot,auditId};
 }
 
+
+// Admin-panel access is verified server-side against the existing Firestore users/{uid}.role.
+async function requireFirestoreAdmin(uid,access,fetcher=fetch){
+ const token=await access();
+ const url='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/users/'+encodeURIComponent(uid);
+ let doc;
+ try{doc=await requestJson(url,{headers:{Authorization:'Bearer '+token}},fetcher);}
+ catch(e){if(e.httpStatus===404)fail('ADMIN_REQUIRED',403);throw e;}
+ if(doc?.fields?.role?.stringValue!=='admin')fail('ADMIN_REQUIRED',403);
+}
+async function listAdminWithdrawals(store){
+ const node=await store.get('withdrawals')||{};
+ return Object.entries(node).filter(([id,d])=>d&&typeof d==='object').map(([id,d])=>({...d,id}))
+  .sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+}
+async function settleAdminWithdrawal(body,adminUid,store){
+ const id=typeof body.id==='string'?body.id:'';
+ const paid=body.paid===true;
+ const reference=typeof body.reference==='string'?body.reference.trim():'';
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)||reference.length<3||reference.length>100)fail('INVALID_WITHDRAWAL_REVIEW',400);
+ const path='withdrawals/'+id;
+ const claim=await store.transaction(path,current=>{
+  if(!current)fail('WITHDRAWAL_NOT_FOUND',404);
+  if(current.status==='paid'&&paid)return undefined;
+  if(current.status==='rejected'&&!paid)return undefined;
+  if(current.status==='reviewing_rejected'&&!paid)return undefined;
+  if(current.status!=='pending')fail('WITHDRAWAL_ALREADY_REVIEWED',409);
+  if(paid)return {...current,status:'paid',payoutReference:reference,reviewedBy:adminUid,reviewedAt:Date.now()};
+  return {...current,status:'reviewing_rejected',rejectionReason:reference,reviewedBy:adminUid,reviewStartedAt:Date.now()};
+ });
+ const current=claim.snapshot;
+ if(!current)fail('WITHDRAWAL_NOT_FOUND',404);
+ if(paid){
+  if(current.status!=='paid')fail('WITHDRAWAL_ALREADY_REVIEWED',409);
+  return {ok:true,status:'paid',requestId:id,alreadySettled:!claim.committed};
+ }
+ if(current.status==='rejected')return {ok:true,status:'rejected',requestId:id,alreadySettled:true};
+ if(current.status!=='reviewing_rejected')fail('WITHDRAWAL_ALREADY_REVIEWED',409);
+ const uid=current.uid,debit=Number(current.debitAmount);
+ if(typeof uid!=='string'||!uid.length||uid.length>128||!Number.isFinite(debit)||debit<=0||debit>1000000)fail('WITHDRAWAL_DATA_INVALID',409);
+ const refund=await store.transaction('users/'+uid,user=>{
+  if(!user||typeof user!=='object'||Array.isArray(user))fail('USER_BALANCE_NOT_FOUND',409);
+  const ledger=user.withdrawalRefunds&&typeof user.withdrawalRefunds==='object'?user.withdrawalRefunds:{};
+  if(ledger[id])return undefined;
+  if(typeof user.balance!=='number'||!Number.isFinite(user.balance)||user.balance<0)fail('USER_BALANCE_NOT_FOUND',409);
+  const nextBalance=Number((user.balance+debit).toFixed(2));
+  if(!Number.isFinite(nextBalance))fail('REFUND_FAILED',409);
+  return {...user,balance:nextBalance,withdrawalRefunds:{...ledger,[id]:{amount:debit,adminUid,refundedAt:Date.now()}}};
+ });
+ if(!refund.committed&&!refund.snapshot?.withdrawalRefunds?.[id])fail('REFUND_FAILED',503);
+ const final=await store.transaction(path,request=>{
+  if(!request)fail('WITHDRAWAL_NOT_FOUND',404);
+  if(request.status==='rejected')return undefined;
+  if(request.status!=='reviewing_rejected')fail('WITHDRAWAL_ALREADY_REVIEWED',409);
+  return {...request,status:'rejected',rejectionReason:reference,reviewedBy:adminUid,reviewedAt:Date.now(),refundAmount:debit,refundCompletedAt:Date.now()};
+ });
+ if(final.snapshot?.status!=='rejected')fail('REFUND_RECORDED_REVIEW_PENDING',503);
+ return {ok:true,status:'rejected',requestId:id,refunded:debit,alreadySettled:!final.committed};
+}
+
 export function createHandler(dependencies={}){return async(request,env)=>{
  const origin=request.headers.get('Origin'),url=new URL(request.url),headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',Vary:'Origin'};
- if(origin===ORIGIN){headers['Access-Control-Allow-Origin']=ORIGIN;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
+ const allowedOrigins=[ORIGIN,'https://task-reward-hub-admin.pages.dev'];
+ if(allowedOrigins.includes(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
  if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:5,storage:'rtdb',automaticBalanceRestore:true,instantSpinPreparation:true});}
- if(origin!==ORIGIN)return reply({ok:false,code:'ORIGIN_DENIED'},403);
+ if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
 
+  if(url.pathname==='/admin/withdrawals'){
+   const bearer=request.headers.get('Authorization')?.match(/^Bearer (\\S+)$/)?.[1];
+   const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
+   const account=await (dependencies.checkAccount||checkAccount)(claims.sub,await access(),fetcher);
+   if(claims.auth_time<Number(account.validSince||0))fail('INVALID_TOKEN');
+   await (dependencies.requireAdmin||requireFirestoreAdmin)(claims.sub,access,fetcher);
+   if(body.action==='list')return reply({ok:true,withdrawals:await listAdminWithdrawals(store)});
+   if(body.action==='settle')return reply(await settleAdminWithdrawal(body,claims.sub,store));
+   fail('INVALID_REQUEST',400);
+  }
   if(url.pathname==='/withdraw'||url.pathname==='/admin/balance-adjust'){
    const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
    if(url.pathname==='/withdraw')return reply(await submitWithdrawal(body,telegram.id,store));
