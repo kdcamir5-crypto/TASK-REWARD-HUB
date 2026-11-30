@@ -1,0 +1,34 @@
+name: Validate RTDB Migration Code
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/telegram-auth.mjs"
+      - "functions/index.js"
+      - "scripts/migrate-firestore-to-rtdb.js"
+      - ".github/workflows/validate-rtdb-migration-code.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check workers/telegram-auth.mjs
+          node --check functions/index.js
+          node --check scripts/migrate-firestore-to-rtdb.js
+      - name: Ensure runtime code no longer calls Firestore
+        run: |
+          if grep -Ein "firestore.googleapis.com|getFirestore|collection\(|getFirestore|datastore" workers/telegram-auth.mjs functions/index.js; then
+            echo "::error::Firestore runtime reference remains."
+            exit 1
+          fi
+          echo "Runtime Firestore references: none"
