@@ -402,7 +402,7 @@ async function submitWithdrawRequest(){
  const name=document.getElementById('withdraw-name').value.trim();
  const number=document.getElementById('withdraw-number').value.trim();
  if(!name){toast('আপনার নাম লিখুন');return;}
- if(!/^01[3-9]\\d{8}$/.test(number)){toast('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন');return;}
+ if(!/^01[3-9]\d{8}$/.test(number)){toast('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন');return;}
  if(!selectedWithdrawPackage){toast('একটি প্যাকেজ নির্বাচন করুন');return;}
  const tg=window.Telegram&&window.Telegram.WebApp;
  if(!tg||!tg.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
