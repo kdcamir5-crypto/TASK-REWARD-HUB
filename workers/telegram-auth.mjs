@@ -322,7 +322,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  const allowedOrigins=[ORIGIN,'https://task-reward-hub-admin.pages.dev'];
  if(allowedOrigins.includes(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:5,storage:'rtdb',automaticBalanceRestore:true,instantSpinPreparation:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:6,storage:'rtdb',automaticBalanceRestore:true,instantSpinPreparation:true,adminWithdrawals:true});}
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
