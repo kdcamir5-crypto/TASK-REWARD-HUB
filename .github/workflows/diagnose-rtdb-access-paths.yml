@@ -52,7 +52,19 @@ jobs:
             try{const body=await rest.json();if(rest.ok)restRoot=body;else restError=typeof body.error==='string'?body.error:'non-JSON error';}catch{restError='invalid response';}
             let restRootKeys=-1,restNumericBalances=0,restNestedBalances=0;
             if(rest.ok){restRootKeys=Object.keys(restRoot||{}).length;for(const node of Object.values(restRoot||{})){if(typeof node==='number')restNumericBalances++;else if(node&&typeof node==='object'&&typeof node.balance==='number')restNestedBalances++;}}
-            console.log(JSON.stringify({project:sa.project_id,adminSdk:{read:adminRead,usersRootKeys:adminRootKeys,numericDirectBalances:adminNumericBalances,nestedNumericBalances:adminNestedBalances},oauthRest:{httpStatus:rest.status,read:rest.ok,error:restError,usersRootKeys:restRootKeys,numericDirectBalances:restNumericBalances,nestedNumericBalances:restNestedBalances},noUserIdsOrValuesLogged:true,readOnly:true},null,2));
+            const etagStats={checked:0,readOk:0,etagPresent:0,etagMissing:0,failedHttp:{}};
+            const userEntries=Object.entries(restRoot||{});
+            for(let i=0;i<userEntries.length;i+=10){
+              await Promise.all(userEntries.slice(i,i+10).map(async([uid])=>{
+                etagStats.checked++;
+                try{
+                  const response=await fetch(process.env.RTDB_URL+'/users/'+encodeURIComponent(uid)+'/balance.json',{headers:{Authorization:'Bearer '+tokenData.access_token,'X-Firebase-ETag':'true'}});
+                  if(response.ok){etagStats.readOk++;if(response.headers.get('ETag'))etagStats.etagPresent++;else etagStats.etagMissing++;}
+                  else etagStats.failedHttp[response.status]=(etagStats.failedHttp[response.status]||0)+1;
+                }catch{etagStats.failedHttp.NETWORK=(etagStats.failedHttp.NETWORK||0)+1;}
+              }));
+            }
+            console.log(JSON.stringify({project:sa.project_id,adminSdk:{read:adminRead,usersRootKeys:adminRootKeys,numericDirectBalances:adminNumericBalances,nestedNumericBalances:adminNestedBalances},oauthRest:{httpStatus:rest.status,read:rest.ok,error:restError,usersRootKeys:restRootKeys,numericDirectBalances:restNumericBalances,nestedNumericBalances:restNestedBalances},balancePathEtagReadOnly:etagStats,noUserIdsOrValuesLogged:true,readOnly:true},null,2));
             await admin.app().delete();
           }
           main().catch(e=>{console.error('DIAGNOSTIC_FAILED='+String(e.message).slice(0,180));process.exit(1);});
