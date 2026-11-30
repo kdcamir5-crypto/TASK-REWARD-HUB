@@ -129,7 +129,7 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
       const next={...user,paymentReviewLedger:{...ledger,[id]:{kind,adminUid,creditedAt:now}}};
       const nextProfile={...profile,usdBalance:Number((currentUsd+pkg.bonus).toFixed(2)),unlockedBots:[...unlocked,record.botId],lastBotPurchaseId:id,purchaseReferrerUid:record.referrerUid||'',purchaseReferrerCode:record.referrerCode||'',updatedAt:now};
       if(user.profile&&typeof user.profile==='object')next.profile=nextProfile;else Object.assign(next,nextProfile);
-      next.botMining={...(user.botMining||{}),[pkg.id]:{botId:pkg.id,botName:pkg.name,durationDays:30,targetReward:pkg.target,earnedReward:0,status:'running',startedAt:now,purchaseId:id}};
+      next.botMining={...(user.botMining||{}),[record.botId]:{botId:record.botId,botName:pkg.name,durationDays:30,targetReward:pkg.target,earnedReward:0,status:'running',startedAt:now,purchaseId:id}};
       return next;
     });
     if(!userTx.committed&&!userTx.snapshot?.paymentReviewLedger?.[id])fail('PAYMENT_CREDIT_FAILED',503);
