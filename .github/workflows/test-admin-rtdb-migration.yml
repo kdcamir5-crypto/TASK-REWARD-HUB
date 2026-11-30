@@ -7,7 +7,7 @@ on:
       - "workers/admin-rtdb.mjs"
       - "workers/telegram-auth.mjs"
       - "scripts/admin-rtdb.test.mjs"
-      - "scripts/withdrawal-admin.test.mjs"
+      - "scripts/withdrawal-admin.test.mjs"\n      - "scripts/monetag.test.mjs"
       - ".github/workflows/test-admin-rtdb-migration.yml"
 
 permissions:
@@ -28,4 +28,4 @@ jobs:
       - name: Run RTDB admin and withdrawal tests
         run: |
           node --test scripts/admin-rtdb.test.mjs
-          node --test scripts/withdrawal-admin.test.mjs
+          node --test scripts/withdrawal-admin.test.mjs\n          node --test scripts/monetag.test.mjs
