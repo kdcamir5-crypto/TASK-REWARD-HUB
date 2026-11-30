@@ -8,9 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Read-only identity and balance path diagnostic
+      - name: Read-only Firestore and RTDB structure audit (no personal data logged)
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
         run: |
           node <<'NODE'
           const crypto=require('crypto');
@@ -23,19 +23,19 @@ jobs:
           (async()=>{
             const tokenResp=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion})});
             const tokenData=await tokenResp.json();if(!tokenResp.ok)throw Error('OAuth token request failed');
-            const token=tokenData.access_token;
-            const fs='https://firestore.googleapis.com/v1/projects/reward-hub-bd/databases/(default)/documents';
-            const list=await fetch(fs+'/users?pageSize=1000',{headers:{Authorization:'Bearer '+token}});
-            const data=await list.json();if(!list.ok)throw Error('Firestore read failed');
-            const docs=data.documents||[];
-            const decode=v=>v.stringValue??(v.integerValue!==undefined?Number(v.integerValue):v.doubleValue??null);
-            const fields=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,decode(v)]));
-            const candidates=docs.map(d=>({id:d.name.split('/').pop(),f:fields(d)}));
-            const fieldCounts={};for(const {f} of candidates)for(const k of ['telegramUserId','collectorId','referralCode','uid','userId'])if(f[k]!==undefined)fieldCounts[k]=(fieldCounts[k]||0)+1;
+            const token=tokenData.access_token,fs='https://firestore.googleapis.com/v1/projects/reward-hub-bd/databases/(default)/documents';
+            let docs=[],pageToken='';
+            do {const url=fs+'/users?pageSize=1000'+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');const res=await fetch(url,{headers:{Authorization:'Bearer '+token}});const d=await res.json();if(!res.ok)throw Error('Firestore read failed');docs.push(...(d.documents||[]));pageToken=d.nextPageToken||'';}while(pageToken);
+            const fields=d=>d.fields||{},keys=['telegramUserId','collectorId','referralCode','uid','userId','balance','balance0'];
+            const counts=Object.fromEntries(keys.map(k=>[k,0]));
+            for(const d of docs)for(const k of keys)if(fields(d)[k]!==undefined)counts[k]++;
             const rtdb='https://reward-hub-bd-default-rtdb.firebaseio.com';
-            async function probe(path){const res=await fetch(rtdb+'/'+path+'.json',{headers:{Authorization:'Bearer '+token}});if(!res.ok)return {ok:false,status:res.status};const v=await res.json();return {ok:true,exists:typeof v==='number',type:v===null?'null':typeof v};}
-            const sample=candidates.slice(0,12),paths=[];
-            for(const x of sample){paths.push({doc:x.id,fields:Object.keys(x.f).filter(k=>['telegramUserId','collectorId','referralCode','uid','userId'].includes(k)),docPath:await probe('users/'+encodeURIComponent(x.id)),collectorPath:typeof x.f.collectorId==='string'?await probe('users/'+encodeURIComponent(x.f.collectorId)):null});}
-            console.log(JSON.stringify({docCount:docs.length,fieldCounts,firstPageMore:!!data.nextPageToken,samplePaths:paths},null,2));
+            async function probe(path){try{const res=await fetch(rtdb+'/'+path+'.json',{headers:{Authorization:'Bearer '+token}});if(!res.ok)return false;const v=await res.json();return typeof v==='number'&&Number.isFinite(v);}catch{return false;}}
+            let docIdBalancePaths=0,collectorBalancePaths=0,referralBalancePaths=0;
+            for(const d of docs){const f=fields(d),id=d.name.split('/').pop();if(await probe('users/'+encodeURIComponent(id)+'/balance'))docIdBalancePaths++;
+              const col=f.collectorId?.stringValue;if(typeof col==='string'&&await probe('users/'+encodeURIComponent(col)+'/balance'))collectorBalancePaths++;
+              const ref=f.referralCode?.stringValue;if(typeof ref==='string'&&await probe('users/'+encodeURIComponent(ref)+'/balance'))referralBalancePaths++;
+            }
+            console.log(JSON.stringify({firestoreUserDocs:docs.length,fieldPresenceCounts:counts,rtdbNumericBalancePathMatches:{firestoreDocumentId:docIdBalancePaths,collectorId:collectorBalancePaths,referralCode:referralBalancePaths},logsContainPersonalData:false},null,2));
           })().catch(e=>{console.error(e.message);process.exit(1)});
           NODE
