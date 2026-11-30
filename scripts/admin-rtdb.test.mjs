@@ -73,3 +73,21 @@ test('reward code generation produces unique server-generated codes',async()=>{
  assert.equal(result.codes.length,2);assert.notEqual(result.codes[0],result.codes[1]);
  assert.equal(store.data.rewardCodes[result.codes[0]].createdBy,'admin-1');
 });
+
+test('bot purchase approval unlocks once and credits the saved referrer by five percent',async()=>{
+ const store=makeStore({
+  botPurchaseRequests:{order1:{uid:'buyer',botId:'pulse',amount:50,paymentMethod:'bKash',status:'pending',referrerUid:'ref-user',referrerCode:'12345678'}},
+  users:{
+   buyer:{balance:100,profile:{usdBalance:0,unlockedBots:[]}},
+   'ref-user':{balance:20,profile:{collectorId:'12345678',referralEarnings:0}}
+  }
+ });
+ const result=await adminDataAction({action:'reviewPayment',kind:'bots',id:'order1',approve:true},'admin-1',store,3000);
+ assert.equal(result.status,'approved');
+ assert.deepEqual(store.data.users.buyer.profile.unlockedBots,['pulse']);
+ assert.equal(store.data.users.buyer.balance,100);
+ assert.equal(store.data.users.buyer.profile.usdBalance,0.1);
+ assert.equal(store.data.users.buyer.botMining.pulse.status,'running');
+ assert.equal(store.data.users['ref-user'].balance,22.5);
+ assert.equal(store.data.users['ref-user'].profile.referralEarnings,2.5);
+});
