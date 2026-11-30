@@ -8,7 +8,7 @@ function makeStore(seed={}){
  const parts=path=>path.split('/').filter(Boolean);
  const read=path=>parts(path).reduce((node,key)=>node==null?undefined:node[key],data);
  const write=(path,value)=>{const keys=parts(path);let node=data;for(const key of keys.slice(0,-1)){node[key]??={};node=node[key];}node[keys.at(-1)]=value;};
- return {data,async get(path){return structuredClone(read(path)??null);},async transaction(path,mutate){const current=structuredClone(read(path)??null),next=mutate(current);if(next===undefined)return {committed:false,snapshot:current};write(path,structuredClone(next));return {committed:true,snapshot:structuredClone(next)};}};
+ return {data,async get(path){return structuredClone(read(path)??null);},async transaction(path,mutate){const current=structuredClone(read(path)??null),next=mutate(current);if(next===undefined)return {committed:false,snapshot:current};write(path,structuredClone(next));return {committed:true,snapshot:structuredClone(next)};},async createIfAbsent(path,value){if(read(path)!==undefined&&read(path)!==null)return false;write(path,structuredClone(value));return true;}};
 }
 test('admin collection listing is allowlisted and returns RTDB keys as ids',async()=>{
  const store=makeStore({walletDeposits:{a:{amount:100,status:'pending'},b:{amount:200,status:'approved'}}});
@@ -47,4 +47,29 @@ test('admin data route rejects a non-admin RTDB role before running actions',asy
  const request=new Request('https://worker.test/admin/data',{method:'POST',headers:{Origin:'https://task-reward-hub-admin.pages.dev',Authorization:'Bearer valid-admin-token','Content-Type':'application/json'},body:JSON.stringify({action:'list',collection:'walletDeposits'})});
  const response=await handler(request,env),data=await response.json();
  assert.equal(response.status,403);assert.equal(data.code,'ADMIN_REQUIRED');
+});
+
+test('deposit approval credits the user exactly once and records approved status',async()=>{
+ const store=makeStore({walletDeposits:{dep1:{uid:'user-1',type:'bKash',amount:500,status:'pending'}},users:{'user-1':{balance:100}}});
+ const first=await adminDataAction({action:'reviewPayment',kind:'deposits',id:'dep1',approve:true},'admin-1',store,1000);
+ assert.equal(first.status,'approved');assert.equal(store.data.users['user-1'].balance,600);
+ assert.equal(store.data.walletDeposits.dep1.status,'approved');
+});
+test('deposit rejection does not change the user balance',async()=>{
+ const store=makeStore({walletDeposits:{dep1:{uid:'user-1',type:'bKash',amount:500,status:'pending'}},users:{'user-1':{balance:100}}});
+ await adminDataAction({action:'reviewPayment',kind:'deposits',id:'dep1',approve:false,reason:'Invalid transaction'},'admin-1',store,1000);
+ assert.equal(store.data.users['user-1'].balance,100);assert.equal(store.data.walletDeposits.dep1.status,'rejected');
+});
+test('daily task creation and submission approval credit once',async()=>{
+ const store=makeStore({users:{'user-1':{balance:10,tasks:0}},submissions:{'user-1_task1':{uid:'user-1',schemaVersion:2,rewardMinor:250,reward:2.5,status:'pending'}}});
+ const created=await adminDataAction({action:'createTask',id:'task2',title:'Read article',description:'Read and submit a short proof',url:'https://example.com/task',rewardMinor:125},'admin-1',store,1000);
+ assert.equal(created.task.reward,1.25);
+ const first=await adminDataAction({action:'reviewSubmission',id:'user-1_task1',approved:true},'admin-1',store,2000);
+ assert.equal(first.status,'approved');assert.equal(store.data.users['user-1'].balance,12.5);assert.equal(store.data.users['user-1'].tasks,1);
+});
+test('reward code generation produces unique server-generated codes',async()=>{
+ const store=makeStore({rewardCodes:{}});
+ const result=await adminDataAction({action:'generateRewardCodes',rewardType:'bot',botId:'pulse',minutes:10,maxClaims:2,count:2},'admin-1',store,1000);
+ assert.equal(result.codes.length,2);assert.notEqual(result.codes[0],result.codes[1]);
+ assert.equal(store.data.rewardCodes[result.codes[0]].createdBy,'admin-1');
 });
