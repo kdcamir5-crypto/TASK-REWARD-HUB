@@ -285,7 +285,7 @@
 <header class="spin-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="spin-title">Spin</div><div class="spin-subtitle">ঘুরিয়ে টাকা ইনকাম করুন</div></div><div class="spin-logo">🎯</div></header>
 <div class="spin-content">
 <div class="spin-stats"><div class="spin-stat"><small>BALANCE</small><strong class="balance-value" id="spin-balance">0 Taka</strong></div><div class="spin-stat"><small>ফ্রি স্পিন বাকি</small><strong class="free-value" id="spin-free">1</strong><em id="spin-free-status">ফ্রি স্পিন রেডি</em></div></div>
-<div class="spin-winner"><span class="spin-winner-badge" id="spin-winner-initial">N</span><span id="spin-winner-text">Nusrat Jahan স্পিনে পেয়েছেন <strong>5 Taka</strong></span></div>
+<div class="spin-winner"><span class="spin-winner-badge" id="spin-winner-initial">N</span><span id="spin-winner-text">আজকের স্পিনের ফলাফল এখানে দেখানো হবে</span></div>
 <div class="spin-wheel-area"><div class="spin-wheel-wrap"><div class="spin-pointer"></div><div class="spin-wheel" id="spin-wheel"><span class="spin-wheel-label">0.1</span><span class="spin-wheel-label">0.2</span><span class="spin-wheel-label">0.5</span><span class="spin-wheel-label">0.7</span><span class="spin-wheel-label">1</span><span class="spin-wheel-label">0.8</span><span class="spin-wheel-label">0</span><span class="spin-wheel-label">5</span></div><button class="spin-center" id="spin-center" onclick="playSpin()">SPIN</button></div></div>
 <button class="spin-now" id="spin-now" onclick="playSpin()">SPIN NOW</button>
 <div class="spin-rules"><div class="spin-rules-title"><span class="spin-info">i</span>Spin Rules</div><ul><li>You get 1 free spin every 24 hours. After you spin, a 24-hour timer starts, and when it ends you get your next free spin. Winning amount is added to your balance instantly.</li><li>Invite a friend with your referral link — that counts as 1 referral.</li><li>Invite a friend with your referral link — when they...</li></ul></div>
@@ -464,6 +464,7 @@ async function playSpin(){
   const response=await fetch(TELEGRAM_AUTH_WORKER+'/spin/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
   const result=await response.json();
   if(!response.ok||!result.ok||!Number.isInteger(result.rewardIndex)||typeof result.prize!=='number'||typeof result.balance!=='number')throw new Error(result.code||'SPIN_CLAIM_FAILED');
+  if(result.alreadyClaimed){spinBalance=result.balance;renderAccountBalance(result.balance);const balance=document.getElementById('spin-balance');if(balance)balance.textContent=result.balance.toFixed(2)+' Taka';setSpinAvailability(false,true);toast('আজকের স্পিন ইতোমধ্যে ব্যবহার করা হয়েছে');return;}
   const winIndex=result.rewardIndex,prize=result.prize,target=(360-(winIndex*45+22.5)+360)%360;
   spinRotation+=1800+target-(spinRotation%360);if(wheel)wheel.style.transform='rotate('+spinRotation+'deg)';
   await new Promise(resolve=>setTimeout(resolve,5100));
