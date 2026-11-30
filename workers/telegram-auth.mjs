@@ -224,7 +224,7 @@ async function submitWithdrawal(body,telegramId,store){
  }catch(error){
   const diagnostic={status:"failed",lastError:"balance_transaction_failed",diagnosticCode:String(error?.code||error?.name||"unknown").slice(0,100),lastErrorHttpStatus:Number.isFinite(error?.httpStatus)?error.httpStatus:null,lastErrorDetail:String(error?.firebaseMessage||error?.message||'').slice(0,500),resolvedAt:Date.now()};
   await store.call("withdrawals/"+key,"PATCH",diagnostic).catch(()=>{});
-  fail("WITHDRAWAL_CHECKING",503);
+  const diagnosticError=new AuthError("WITHDRAWAL_CHECKING",503);diagnosticError.diagnosticCode=diagnostic.diagnosticCode;diagnosticError.lastErrorHttpStatus=diagnostic.lastErrorHttpStatus;diagnosticError.lastErrorDetail=diagnostic.lastErrorDetail;throw diagnosticError;
  }
  if(!tx.committed){
   await store.call("withdrawals/"+key,"PATCH",{status:"rejected",rejectionReason:"insufficient_balance",resolvedAt:Date.now()});
@@ -377,6 +377,6 @@ export function createHandler(dependencies={}){return async(request,env)=>{
   const uid=await store.linkedUid(telegram.id);
   const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
   return reply({ok:true,balance});
- }catch(e){return reply({ok:false,code:e instanceof AuthError?e.code:'SERVER_UNAVAILABLE'},e instanceof AuthError?e.status:503);}
+ }catch(e){const responseData={ok:false,code:e instanceof AuthError?e.code:'SERVER_UNAVAILABLE'};if(e?.code==='WITHDRAWAL_CHECKING'){responseData.diagnosticCode=e.diagnosticCode||null;responseData.lastErrorHttpStatus=e.lastErrorHttpStatus||null;responseData.lastErrorDetail=String(e.lastErrorDetail||'').slice(0,500);}return reply(responseData,e instanceof AuthError?e.status:503);}
 };}
 export default {fetch:createHandler()};
