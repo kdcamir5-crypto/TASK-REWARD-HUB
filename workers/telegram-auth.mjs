@@ -358,7 +358,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
 
   if(url.pathname==='/admin/data'){
-   const bearer=request.headers.get('Authorization')?.match(/^Bearer (\\S+)$/)?.[1];
+   const bearer=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
    const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
    const account=await (dependencies.checkAccount||checkAccount)(claims.sub,await access(),fetcher);
    if(claims.auth_time<Number(account.validSince||0))fail('INVALID_TOKEN');
