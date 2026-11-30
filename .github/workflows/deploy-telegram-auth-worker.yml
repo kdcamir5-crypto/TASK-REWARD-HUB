@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'workers/telegram-auth.mjs'
+      - 'workers/admin-rtdb.mjs'
       - '.github/workflows/deploy-telegram-auth-worker.yml'
 
 permissions:
