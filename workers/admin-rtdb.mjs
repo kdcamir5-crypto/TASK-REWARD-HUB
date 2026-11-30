@@ -89,7 +89,7 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
     const botPackages={pulse:{name:'AI Pulse Bot v2',price:50,target:80,bonus:.10},quantum:{name:'Quantum Core Pro',price:100,target:160,bonus:.20},neural:{name:'Neural Matrix Bot',price:200,target:320,bonus:.40},cyber:{name:'Cyber Forge Titan',price:300,target:480,bonus:.60},apex:{name:'Apex Sentinel AI',price:500,target:800,bonus:1}};
     if(approve&&kind==='bots'){
       const pkg=botPackages[existing.botId];if(!pkg||Number(existing.amount)!==pkg.price||existing.paymentMethod!=='bKash')fail('BOT_PURCHASE_INVALID',409);
-      if(existing.referrerUid){if(!validId(existing.referrerUid)||existing.referrerUid===existing.uid||!/^\\d{8}$/.test(String(existing.referrerCode||'')))fail('REFERRER_INVALID',409);const refNode=await store.get('users/'+existing.referrerUid),refProfile=refNode?.profile&&typeof refNode.profile==='object'?refNode.profile:refNode;if(!refProfile||String(refProfile.collectorId||'')!==String(existing.referrerCode))fail('REFERRER_INVALID',409);}
+      if(existing.referrerUid){if(!validId(existing.referrerUid)||existing.referrerUid===existing.uid||!/^[0-9]{8}$/.test(String(existing.referrerCode||'')))fail('REFERRER_INVALID',409);const refNode=await store.get('users/'+existing.referrerUid),refProfile=refNode?.profile&&typeof refNode.profile==='object'?refNode.profile:refNode;if(!refProfile||String(refProfile.collectorId||'')!==String(existing.referrerCode))fail('REFERRER_INVALID',409);}
     }
     const claim=await store.transaction(path,current=>{
       if(!current)fail('PAYMENT_REQUEST_NOT_FOUND',404);
