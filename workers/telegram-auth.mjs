@@ -232,7 +232,7 @@ async function submitWithdrawal(body,telegramId,store){
  return {ok:true,requestId:key,balance:tx.snapshot,payoutAmount:pack.payout};
 }
 async function adminAdjustBalance(body,telegramId,env,store){
- const allowed=new Set(String(env.ADMIN_TELEGRAM_IDS||"").split(",").map(x=>x.trim()).filter(x=>/^\\d{5,20}$/.test(x)));
+ const allowed=new Set(String(env.ADMIN_TELEGRAM_IDS||"").split(",").map(x=>x.trim()).filter(x=>/^\d{5,20}$/.test(x)));
  if(!allowed.size)fail("ADMIN_NOT_CONFIGURED",503);
  if(!allowed.has(telegramId))fail("ADMIN_REQUIRED",403);
  const {uid,amount,reason}=body||{};
