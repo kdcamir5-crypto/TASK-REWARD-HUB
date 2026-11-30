@@ -1,4 +1,5 @@
 /* Dedicated Cloudflare Worker. Secrets belong in Worker settings, never in this file. */
+import { adminDataAction } from './admin-rtdb.mjs';
 export const PROJECT='reward-hub-bd';
 const ORIGIN='https://kdcamir5-crypto.github.io',encoder=new TextEncoder();
 export class AuthError extends Error{constructor(code,status=401){super(code);this.code=code;this.status=status;}}
@@ -59,6 +60,12 @@ export class IdentityStore{
   }catch(e){if(e.httpStatus===404&&method==='GET')return null;throw e;}
  }
  async get(path){return this.call(path);}
+ async query(path,params={}){
+  const clean=String(path||'').split('/').filter(Boolean).join('/');
+  const url=new URL(this.root+'/'+(clean?clean.split('/').map(encodeURIComponent).join('/')+'.json':'.json'));
+  for(const [key,val] of Object.entries(params))url.searchParams.set(key,String(val));
+  return requestJson(url.toString(),{headers:{Authorization:'Bearer '+await this.authorize()}},this.fetcher);
+ }
  async read(paths){return Promise.all(paths.map(path=>this.get(path)));}
  async transaction(path,mutate){
   for(let attempt=0;attempt<8;attempt++){
@@ -343,13 +350,21 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:6,storage:'rtdb',automaticBalanceRestore:true,dailyServerSpin:true,adminWithdrawals:true});}
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/link','/password-login','/spin/status','/spin/claim'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
 
+  if(url.pathname==='/admin/data'){
+   const bearer=request.headers.get('Authorization')?.match(/^Bearer (\\S+)$/)?.[1];
+   const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
+   const account=await (dependencies.checkAccount||checkAccount)(claims.sub,await access(),fetcher);
+   if(claims.auth_time<Number(account.validSince||0))fail('INVALID_TOKEN');
+   await (dependencies.requireAdmin||requireRtdbAdmin)(claims.sub,store);
+   return reply(await (dependencies.adminDataAction||adminDataAction)(body,claims.sub,store));
+  }
   if(url.pathname==='/admin/withdrawals'){
    const bearer=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
    const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
@@ -393,6 +408,6 @@ export function createHandler(dependencies={}){return async(request,env)=>{
   const uid=await store.linkedUid(telegram.id);
   const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
   return reply({ok:true,balance});
- }catch(e){const responseData={ok:false,code:e instanceof AuthError?e.code:'SERVER_UNAVAILABLE'};if(e?.code==='WITHDRAWAL_CHECKING'){responseData.diagnosticCode=e.diagnosticCode||null;responseData.lastErrorHttpStatus=e.lastErrorHttpStatus||null;responseData.lastErrorDetail=String(e.lastErrorDetail||'').slice(0,500);}return reply(responseData,e instanceof AuthError?e.status:503);}
+ }catch(e){const responseData={ok:false,code:e?.code||(e instanceof AuthError?'SERVER_UNAVAILABLE':'SERVER_UNAVAILABLE')};if(e?.code==='WITHDRAWAL_CHECKING'){responseData.diagnosticCode=e.diagnosticCode||null;responseData.lastErrorHttpStatus=e.lastErrorHttpStatus||null;responseData.lastErrorDetail=String(e.lastErrorDetail||'').slice(0,500);}return reply(responseData,Number.isInteger(e?.status)?e.status:(e instanceof AuthError?e.status:503));}
 };}
 export default {fetch:createHandler()};
