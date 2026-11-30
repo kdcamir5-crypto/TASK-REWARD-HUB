@@ -14,6 +14,23 @@ const b64 = value => Buffer.from(String(value), 'utf8').toString('base64url');
 const safeKey = key => /[.#$\/[\]]/.test(key) ? '__fskey__' + b64(key) : key;
 const counts = { rootCollections: 0, rootDocuments: 0, nestedCollections: 0, nestedDocuments: 0, archiveWrites: 0, archiveReadbacksVerified: 0, operationalCollectionWrites: 0, operationalReadbacksVerified: 0, unsafeOperationalPathsSkipped: 0 };
 const digest = crypto.createHash('sha256');
+async function mapLimit(items, limit, fn) {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      await fn(items[index], index);
+    }
+  });
+  await Promise.all(workers);
+}
+function stable(value) {
+  if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stable(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
 function convert(value) {
   if (value === null || value === undefined) return null;
   if (value instanceof admin.firestore.Timestamp) return { __firestoreType: 'timestamp', millis: value.toMillis(), iso: value.toDate().toISOString() };
@@ -48,7 +65,7 @@ async function writeArchive(collectionPath, docSnap, rootCollection) {
   const archiveValue = { sourcePath: docSnap.ref.path, data };
   await rtdb.ref(archivePath).set(archiveValue);
   const archiveCheck = await rtdb.ref(archivePath).get();
-  if (!archiveCheck.exists() || JSON.stringify(archiveCheck.val()) !== JSON.stringify(archiveValue)) {
+  if (!archiveCheck.exists() || stable(archiveCheck.val()) !== stable(archiveValue)) {
     throw new Error('Archive readback mismatch at ' + docSnap.ref.path);
   }
   counts.archiveWrites++;
@@ -67,7 +84,7 @@ async function writeArchive(collectionPath, docSnap, rootCollection) {
     } else {
       const target = rtdb.ref(targetPath);
       const result = await target.transaction(current => deepMerge(current, convertOperational(docSnap.data())), undefined, false);
-      if (!result.snapshot || JSON.stringify(result.snapshot.val()) !== JSON.stringify(await target.get().then(x => x.val()))) {
+      if (!result.snapshot || stable(result.snapshot.val()) !== stable(await target.get().then(x => x.val()))) {
         throw new Error('Operational RTDB readback mismatch at ' + docSnap.ref.path);
       }
       counts.operationalCollectionWrites++;
@@ -83,10 +100,10 @@ async function writeArchive(collectionPath, docSnap, rootCollection) {
       if (cursor) query = query.startAfter(cursor);
       const page = await query.get();
       if (page.empty) break;
-      for (const child of page.docs) {
+      await mapLimit(page.docs, 8, async child => {
         counts.nestedDocuments++;
         await writeArchive(sub.path, child, null);
-      }
+      });
       cursor = page.docs[page.docs.length - 1];
       if (page.size < 400) break;
     }
@@ -102,10 +119,10 @@ async function main() {
       if (cursor) query = query.startAfter(cursor);
       const page = await query.get();
       if (page.empty) break;
-      for (const doc of page.docs) {
+      await mapLimit(page.docs, 8, async doc => {
         counts.rootDocuments++;
         await writeArchive(col.id, doc, col.id);
-      }
+      });
       cursor = page.docs[page.docs.length - 1];
       if (page.size < 400) break;
     }
