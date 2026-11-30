@@ -11,7 +11,7 @@ const db = admin.firestore();
 const rtdb = admin.database();
 
 const b64 = value => Buffer.from(String(value), 'utf8').toString('base64url');
-const safeKey = key => (/[.#$\\/[\\]]/.test(key) || /^\\d+$/.test(key) || key.startsWith('__firestoreType') || key.startsWith('__fskey__')) ? '__fskey__' + b64(key) : key;
+const safeKey = key => (/[.#$\\/[\\]]/.test(key) || /^[0-9]+$/.test(key) || key.startsWith('__firestoreType') || key.startsWith('__fskey__')) ? '__fskey__' + b64(key) : key;
 const counts = { rootCollections: 0, rootDocuments: 0, nestedCollections: 0, nestedDocuments: 0, archiveWrites: 0, archiveReadbacksVerified: 0, operationalCollectionWrites: 0, operationalReadbacksVerified: 0, unsafeOperationalPathsSkipped: 0 };
 const digest = crypto.createHash('sha256');
 async function mapLimit(items, limit, fn) {
@@ -38,8 +38,8 @@ function convert(value) {
   if (value instanceof admin.firestore.GeoPoint) return { __firestoreType: 'geopoint', latitude: value.latitude, longitude: value.longitude };
   if (value instanceof admin.firestore.DocumentReference) return { __firestoreType: 'reference', path: value.path };
   if (Buffer.isBuffer(value) || value instanceof Uint8Array) return { __firestoreType: 'bytes', base64: Buffer.from(value).toString('base64') };
-  if (Array.isArray(value)) return { __firestoreType: 'array', values: value.map(convert) };
-  if (typeof value === 'object' && Object.keys(value).length === 0) return { __firestoreType: 'map', value: {} };
+  if (Array.isArray(value)) return { __firestoreType: 'array', length: value.length, ...(value.length ? { items: Object.fromEntries(value.map((item,index) => ['i_' + index, convert(item)])) } : {}) };
+  if (typeof value === 'object' && Object.keys(value).length === 0) return { __firestoreType: 'map', length: 0 };
   if (typeof value === 'object') return { __firestoreType: 'map', entries: Object.fromEntries(Object.entries(value).map(([k,v]) => ['k_' + b64(k), convert(v)])) };
   if (typeof value === 'number' && !Number.isFinite(value)) return { __firestoreType: 'number', value: String(value) };
   return value;
