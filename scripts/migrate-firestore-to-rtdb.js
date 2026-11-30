@@ -77,7 +77,7 @@ async function writeArchive(collectionPath, docSnap, rootCollection) {
   // Mirror every non-user root document and every nested document at its
   // original Firestore path. User root documents are handled by the separate
   // profile/balance allowlist migration; their subcollections still migrate.
-  const shouldMirror = rootCollection ? rootCollection !== 'users' : true;
+  const shouldMirror = rootCollection ? rootCollection !== 'users' : docSnap.ref.path.startsWith('users/');
   const targetPath = rootCollection ? rootCollection + '/' + docSnap.id : docSnap.ref.path;
   if (shouldMirror) {
     const segments = targetPath.split('/');
