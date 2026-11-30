@@ -193,6 +193,73 @@ export async function passwordLogin(body, store, access, sa, fetcher=fetch, deps
  if(result.localId!==alias.uid||typeof result.idToken!=='string'||result.mfaPendingCredential)fail('INVALID_CREDENTIALS');
  return {ok:true,customToken:await (deps.customToken||customToken)(sa,alias.uid)};
 }
+
+const WITHDRAWAL_PACKAGES=Object.freeze({
+ "220":{debit:220,payout:200},
+ "260":{debit:260,payout:250},
+ "550":{debit:550,payout:530},
+ "640":{debit:640,payout:600}
+});
+async function submitWithdrawal(body,telegramId,store){
+ const pack=WITHDRAWAL_PACKAGES[String(body.packageId)];
+ const method=typeof body.method==="string"?body.method.toLowerCase():"";
+ const accountName=typeof body.accountName==="string"?body.accountName.trim():"";
+ const accountNumber=typeof body.accountNumber==="string"?body.accountNumber.trim():"";
+ if(!pack||!["bkash","nagad"].includes(method)||accountName.length<2||accountName.length>80||!/^01[3-9][0-9]{8}$/.test(accountNumber))fail("INVALID_WITHDRAWAL",400);
+ const uid=await store.linkedUid(telegramId);
+ const created=await store.call("withdrawals","POST",{
+  uid,method,accountName,accountNumber,packageId:String(body.packageId),
+  debitAmount:pack.debit,payoutAmount:pack.payout,status:"processing",createdAt:Date.now()
+ });
+ const key=created?.name;
+ if(typeof key!=="string"||!key)fail("UPSTREAM_UNAVAILABLE",503);
+ const balanceRef="users/"+uid+"/balance";
+ let tx;
+ try{
+  tx=await store.transaction(balanceRef,current=>{
+   if(typeof current!=="number"||!Number.isFinite(current)||current<pack.debit)return;
+   return Number((current-pack.debit).toFixed(2));
+  });
+ }catch(_){
+  await store.call("withdrawals/"+key,"PATCH",{lastError:"balance_transaction_failed"}).catch(()=>{});
+  fail("WITHDRAWAL_CHECKING",503);
+ }
+ if(!tx.committed){
+  await store.call("withdrawals/"+key,"PATCH",{status:"rejected",rejectionReason:"insufficient_balance",resolvedAt:Date.now()});
+  fail("INSUFFICIENT_BALANCE",409);
+ }
+ await store.call("withdrawals/"+key,"PATCH",{status:"pending",balanceAfter:tx.snapshot,debitedAt:Date.now()});
+ return {ok:true,requestId:key,balance:tx.snapshot,payoutAmount:pack.payout};
+}
+async function adminAdjustBalance(body,telegramId,env,store){
+ const allowed=new Set(String(env.ADMIN_TELEGRAM_IDS||"").split(",").map(x=>x.trim()).filter(x=>/^\\d{5,20}$/.test(x)));
+ if(!allowed.size)fail("ADMIN_NOT_CONFIGURED",503);
+ if(!allowed.has(telegramId))fail("ADMIN_REQUIRED",403);
+ const {uid,amount,reason}=body||{};
+ if(typeof uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||typeof amount!=="number"||!Number.isFinite(amount)||amount===0||Math.abs(amount)>1000000||typeof reason!=="string"||reason.trim().length<3||reason.trim().length>300)fail("INVALID_ADJUSTMENT",400);
+ const audit=await store.call("balanceAudit","POST",{uid,amount,reason:reason.trim(),adminTelegramId:telegramId,status:"processing",createdAt:Date.now()});
+ const auditId=audit?.name;
+ if(typeof auditId!=="string"||!auditId)fail("UPSTREAM_UNAVAILABLE",503);
+ let tx;
+ try{
+  tx=await store.transaction("users/"+uid+"/balance",current=>{
+   const existing=typeof current==="number"&&Number.isFinite(current)&&current>=0?current:0;
+   const updated=Number((existing+amount).toFixed(2));
+   if(!Number.isFinite(updated)||updated<0)return;
+   return updated;
+  });
+ }catch(_){
+  await store.call("balanceAudit/"+auditId,"PATCH",{lastError:"balance_transaction_failed"}).catch(()=>{});
+  fail("ADJUSTMENT_CHECKING",503);
+ }
+ if(!tx.committed){
+  await store.call("balanceAudit/"+auditId,"PATCH",{status:"rejected",rejectionReason:"invalid_or_negative_balance",resolvedAt:Date.now()});
+  fail("INVALID_RESULTING_BALANCE",409);
+ }
+ await store.call("balanceAudit/"+auditId,"PATCH",{status:"applied",balanceAfter:tx.snapshot,appliedAt:Date.now()});
+ return {ok:true,balance:tx.snapshot,auditId};
+}
+
 export function createHandler(dependencies={}){return async(request,env)=>{
  const origin=request.headers.get('Origin'),url=new URL(request.url),headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',Vary:'Origin'};
  if(origin===ORIGIN){headers['Access-Control-Allow-Origin']=ORIGIN;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
@@ -200,12 +267,24 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:5,storage:'rtdb',automaticBalanceRestore:true,instantSpinPreparation:true});}
  if(origin!==ORIGIN)return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/link','/password-login','/spin/prepare'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
+
+  if(url.pathname==='/withdraw'||url.pathname==='/admin/balance-adjust'){
+   const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
+   if(url.pathname==='/withdraw')return reply(await submitWithdrawal(body,telegram.id,store));
+   return reply(await adminAdjustBalance(body,telegram.id,env,store));
+  }
+  if(url.pathname==='/balance'){
+   const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const uid=await store.linkedUid(telegram.id);
+   const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
+   return reply({ok:true,balance});
+  }
   if(url.pathname==='/spin/prepare'){
    const bearer=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
    const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
