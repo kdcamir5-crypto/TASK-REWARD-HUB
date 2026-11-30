@@ -39,6 +39,7 @@ function convert(value) {
   if (value instanceof admin.firestore.DocumentReference) return { __firestoreType: 'reference', path: value.path };
   if (Buffer.isBuffer(value) || value instanceof Uint8Array) return { __firestoreType: 'bytes', base64: Buffer.from(value).toString('base64') };
   if (Array.isArray(value)) return { __firestoreType: 'array', values: value.map(convert) };
+  if (typeof value === 'object' && Object.keys(value).length === 0) return { __firestoreType: 'map', value: {} };
   if (typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v]) => [safeKey(k), convert(v)]));
   if (typeof value === 'number' && !Number.isFinite(value)) return { __firestoreType: 'number', value: String(value) };
   return value;
