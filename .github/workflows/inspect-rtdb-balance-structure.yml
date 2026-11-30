@@ -1,0 +1,32 @@
+name: Inspect RTDB Balance Structure (Read Only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read-only RTDB structure summary
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+        run: |
+          node <<'NODE'
+          const crypto=require('crypto');
+          const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'');
+          if(sa.project_id!=='reward-hub-bd'||!sa.client_email||!sa.private_key)throw Error('Service account invalid');
+          const b64=x=>Buffer.from(JSON.stringify(x)).toString('base64url'),now=Math.floor(Date.now()/1000);
+          const u=b64({alg:'RS256',typ:'JWT'})+'.'+b64({iss:sa.client_email,scope:'https://www.googleapis.com/auth/firebase.database',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+          const assertion=u+'.'+crypto.sign('RSA-SHA256',Buffer.from(u),sa.private_key).toString('base64url');
+          (async()=>{
+            const tr=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion})});
+            const td=await tr.json();if(!tr.ok)throw Error('OAuth failed');
+            const res=await fetch('https://reward-hub-bd-default-rtdb.firebaseio.com/users.json?shallow=true',{headers:{Authorization:'Bearer '+td.access_token}});
+            const root=await res.json();if(!res.ok)throw Error('RTDB users root read failed');
+            const ids=root&&typeof root==='object'?Object.keys(root):[];
+            let nestedObjects=0,numericDirect=0,otherTypes=0,profileBalanceField=0,balanceChildNumeric=0,childKeysWithBalance=0;
+            const keysSet=new Set();
+            for(const id of ids){const node=root[id];if(typeof node==='number'){numericDirect++;continue;}if(node&&typeof node==='object'){nestedObjects++;for(const k of Object.keys(node))keysSet.add(k);if(typeof node.balance==='number')balanceChildNumeric++;if(Object.prototype.hasOwnProperty.call(node,'balance'))childKeysWithBalance++;}else otherTypes++;}
+            console.log(JSON.stringify({usersRootKeyCount:ids.length,rootValueTypes:{numericDirect,nestedObjects,otherTypes},nestedKeyNames:[...keysSet].filter(k=>/balance|wallet|amount/i.test(k)).sort(),nestedRecordsWithNumericBalance:balanceChildNumeric,nestedRecordsWithBalanceKey:childKeysWithBalance,logsContainIdsOrValues:false},null,2));
+          })().catch(e=>{console.error(e.message);process.exit(1)});
+          NODE
