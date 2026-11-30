@@ -1,0 +1,53 @@
+name: Inventory Firestore Collections for Telegram Identity (Read Only)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/inventory-firestore-collections-read-only.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Aggregate root collection names and identity-related field types
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+        run: |
+          npm install firebase-admin
+          node <<'NODE'
+          const admin=require('firebase-admin');
+          const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'');
+          if(sa.project_id!=='reward-hub-bd')throw Error('Wrong Firebase project');
+          admin.initializeApp({credential:admin.credential.cert(sa)});
+          const kind=v=>v===null?'null':Array.isArray(v)?'array':v instanceof Date?'date':typeof v==='number'?(Number.isInteger(v)?'integer':'number'):typeof v==='string'?'string':typeof v==='boolean'?'boolean':v&&typeof v.toDate==='function'?'timestamp':v&&typeof v==='object'?'map':typeof v;
+          const sensitive=/telegram|user.?id|uid|account|auth|phone|mobile|email|collector|referral|balance|wallet|identity|member|customer|login/i;
+          async function main(){
+            const db=admin.firestore(),collections=await db.listCollections(),summary=[];
+            for(const col of collections){
+              const snap=await col.get(),fields={};
+              function visit(obj,prefix='',depth=0){
+                if(!obj||typeof obj!=='object'||Array.isArray(obj)||depth>3)return;
+                for(const [k,v] of Object.entries(obj)){
+                  const path=prefix?prefix+'.'+k:k,t=kind(v);
+                  if(!fields[path])fields[path]={documents:0,types:{}};
+                  fields[path].documents++;fields[path].types[t]=(fields[path].types[t]||0)+1;
+                  if(t==='map')visit(v,path,depth+1);
+                }
+              }
+              for(const doc of snap.docs)visit(doc.data());
+              summary.push({collection:col.id,documents:snap.size,identityRelevantFields:Object.fromEntries(Object.entries(fields).filter(([k])=>sensitive.test(k)).sort(([a],[b])=>a.localeCompare(b)))});
+            }
+            console.log('ROOT_COLLECTIONS='+JSON.stringify(summary));
+            console.log('READ_ONLY: field names and aggregate type counts only; no document IDs or field values logged.');
+            await admin.app().delete();
+          }
+          main().catch(e=>{console.error('Inventory failed: '+e.message);process.exit(1);});
+          NODE
