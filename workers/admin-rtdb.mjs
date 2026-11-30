@@ -6,6 +6,13 @@ const COLLECTIONS = new Set([
 ]);
 const fail = (code, status=400) => { const error=new Error(code); error.code=code; error.status=status; throw error; };
 const validId = value => typeof value==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const USER_FIELDS = ['name','full_name','fullName','displayName','userName','email','phoneNumber','phone','telegramUsername','telegram','telegramUserId','collectorId','collector_id','role','status','balance','usdBalance','withdrawReserved','tasks','createdAt','updatedAt'];
+function safeUser(node,id){
+  const profile=node?.profile&&typeof node.profile==='object'?node.profile:{};
+  const source={...profile,...node},result={id};
+  for(const field of USER_FIELDS)if(source[field]!==undefined)result[field]=source[field];
+  return result;
+}
 
 export async function adminDataAction(body, adminUid, store, now=Date.now()) {
   if (!body || typeof body!=='object' || Array.isArray(body)) fail('INVALID_REQUEST');
@@ -23,13 +30,13 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
     const entries=Object.entries(result||{}).filter(([,v])=>v&&typeof v==='object'&&!Array.isArray(v));
     if(cursor&&entries[0]?.[0]===cursor)entries.shift();
     const more=entries.length>25,selected=entries.slice(0,25);
-    return {ok:true,rows:selected.map(([id,node])=>({...((node.profile&&typeof node.profile==='object')?node.profile:{}),...node,id})),nextCursor:more?selected.at(-1)?.[0]||cursor:null,more};
+    return {ok:true,rows:selected.map(([id,node])=>safeUser(node,id)),nextCursor:more?selected.at(-1)?.[0]||cursor:null,more};
   }
   if (action==='getUser') {
     if (!validId(body.id)) fail('INVALID_USER_ID');
     const node=await store.get('users/'+body.id);
     if (!node || typeof node!=='object' || Array.isArray(node)) fail('USER_NOT_FOUND',404);
-    return {ok:true,user:{...((node.profile&&typeof node.profile==='object')?node.profile:{}),...node,id:body.id}};
+    return {ok:true,user:safeUser(node,body.id)};
   }
   if (action==='createTask') {
     const title=typeof body.title==='string'?body.title.trim():'';
