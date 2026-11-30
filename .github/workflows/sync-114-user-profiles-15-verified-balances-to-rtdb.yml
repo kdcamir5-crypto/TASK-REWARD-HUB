@@ -1,4 +1,4 @@
-name: Sync User Profiles to RTDB and Keep Only 15 Verified Telegram Balances
+name: Sync 113 Valid User Profiles and Keep Only 15 Verified Telegram Balances
 
 on:
   push:
@@ -30,6 +30,7 @@ jobs:
           const SENSITIVE_BALANCE_KEY = /(balance|wallet|amount)/i;
           const BAD_KEY = /[.#$\/[\]]/;
           const EXPECTED_USERS = 114;
+          const EXPECTED_VALID_USERS = 113;
           const EXPECTED_LINKED = 15;
 
           function clean(value, stats) {
@@ -87,7 +88,14 @@ jobs:
               throw new Error('Safety stop: expected exactly ' + EXPECTED_USERS + ' Firestore user documents; found ' + usersSnap.size + '. No data changed.');
             }
 
-            const users = new Map(usersSnap.docs.map(doc => [doc.id, doc.data()]));
+            const allUsers = new Map(usersSnap.docs.map(doc => [doc.id, doc.data()]));
+            const users = new Map([...allUsers].filter(([, data]) =>
+              typeof data.balance === 'number' && Number.isFinite(data.balance) && data.balance >= 0
+            ));
+            const excludedUsers = new Map([...allUsers].filter(([uid]) => !users.has(uid)));
+            if (users.size !== EXPECTED_VALID_USERS || excludedUsers.size !== 1) {
+              throw new Error('Safety stop: expected 113 valid-balance users and exactly 1 missing/invalid-balance user. No data changed.');
+            }
             const linked = new Map();
             for (const identityDoc of identitiesSnap.docs) {
               const identity = identityDoc.data();
@@ -110,7 +118,7 @@ jobs:
 
             const current = currentSnap.val() || {};
             const updates = {};
-            const stats = { omittedFields: 0, profileCount: 0, balanceWrites: 0, balancesRemoved: 0 };
+            const stats = { omittedFields: 0, profileCount: 0, balanceWrites: 0, balancesRemoved: 0, excludedProfilesRemoved: 0 };
             let alreadyMatching = 0;
 
             for (const [uid, source] of users) {
@@ -153,12 +161,23 @@ jobs:
               }
             }
 
+            for (const [uid] of excludedUsers) {
+              const existingUser = current[uid] && typeof current[uid] === 'object' ? current[uid] : {};
+              if (existingUser.profile != null) {
+                updates['users/' + uid + '/profile'] = null;
+                stats.excludedProfilesRemoved++;
+              }
+              for (const key of Object.keys(existingUser)) {
+                if (SENSITIVE_BALANCE_KEY.test(key)) updates['users/' + uid + '/' + key] = null;
+              }
+            }
+
             if (Object.keys(updates).length === 0) throw new Error('No migration updates were prepared.');
             await rtdb.ref().update(updates);
 
             const verifySnap = await rtdb.ref('users').get();
             const verify = verifySnap.val() || {};
-            let profilesVerified = 0, linkedBalancesVerified = 0, unlinkedBalanceFields = 0;
+            let profilesVerified = 0, linkedBalancesVerified = 0, unlinkedBalanceFields = 0, excludedProfilesStillPresent = 0;
             for (const [uid, source] of users) {
               const node = verify[uid];
               if (node && node.profile && typeof node.profile === 'object') profilesVerified++;
@@ -169,8 +188,16 @@ jobs:
               }
             }
 
+            for (const [uid] of excludedUsers) {
+              const node = verify[uid];
+              if (node?.profile != null) excludedProfilesStillPresent++;
+              if (node && Object.keys(node).some(k => SENSITIVE_BALANCE_KEY.test(k))) unlinkedBalanceFields++;
+            }
+
             console.log(JSON.stringify({
-              firestoreUserProfiles: usersSnap.size,
+              firestoreUserProfilesScanned: usersSnap.size,
+              validProfilesToKeep: users.size,
+              missingOrInvalidBalanceProfilesExcluded: excludedUsers.size,
               verifiedTelegramUsers: linked.size,
               profilesWritten: stats.profileCount,
               profilesVerified: profilesVerified,
@@ -179,14 +206,17 @@ jobs:
               verifiedBalancesConfirmed: linkedBalancesVerified,
               unlinkedProfilesWithAnyBalanceLikeRootField: unlinkedBalanceFields,
               oldUnlinkedMainBalancesRemovedFromRTDB: stats.balancesRemoved,
+              excludedProfilesRemovedFromRTDB: stats.excludedProfilesRemoved,
+              excludedProfilesStillPresentInRTDB: excludedProfilesStillPresent,
               omittedUnsupportedOrBalanceLikeProfileFields: stats.omittedFields,
               firestoreModified: false,
               noUserIdsNamesPhonesEmailsOrBalanceAmountsLogged: true
             }, null, 2));
 
-            if (profilesVerified !== usersSnap.size ||
+            if (profilesVerified !== EXPECTED_VALID_USERS ||
                 linkedBalancesVerified !== EXPECTED_LINKED ||
-                unlinkedBalanceFields !== 0) {
+                unlinkedBalanceFields !== 0 ||
+                excludedProfilesStillPresent !== 0) {
               throw new Error('Post-write verification failed. Firestore source remains unchanged; inspect RTDB before further action.');
             }
             await admin.app().delete();
