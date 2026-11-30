@@ -12,7 +12,7 @@ const rtdb = admin.database();
 
 const b64 = value => Buffer.from(String(value), 'utf8').toString('base64url');
 const safeKey = key => /[.#$\/[\]]/.test(key) ? '__fskey__' + b64(key) : key;
-const counts = { rootCollections: 0, rootDocuments: 0, nestedCollections: 0, nestedDocuments: 0, archiveWrites: 0, operationalCollectionWrites: 0 };
+const counts = { rootCollections: 0, rootDocuments: 0, nestedCollections: 0, nestedDocuments: 0, archiveWrites: 0, archiveReadbacksVerified: 0, operationalCollectionWrites: 0, operationalReadbacksVerified: 0, unsafeOperationalPathsSkipped: 0 };
 const digest = crypto.createHash('sha256');
 function convert(value) {
   if (value === null || value === undefined) return null;
@@ -25,6 +25,17 @@ function convert(value) {
   if (typeof value === 'number' && !Number.isFinite(value)) return { __firestoreType: 'number', value: String(value) };
   return value;
 }
+function convertOperational(value) {
+  if (value === null || value === undefined) return null;
+  if (value instanceof admin.firestore.Timestamp) return value.toMillis();
+  if (value instanceof admin.firestore.GeoPoint) return { latitude: value.latitude, longitude: value.longitude };
+  if (value instanceof admin.firestore.DocumentReference) return value.path;
+  if (Buffer.isBuffer(value) || value instanceof Uint8Array) return Buffer.from(value).toString('base64');
+  if (Array.isArray(value)) return value.map(convertOperational);
+  if (typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v]) => [safeKey(k), convertOperational(v)]));
+  if (typeof value === 'number' && !Number.isFinite(value)) return String(value);
+  return value;
+}
 function deepMerge(oldValue, newValue) {
   if (!oldValue || typeof oldValue !== 'object' || Array.isArray(oldValue) || !newValue || typeof newValue !== 'object' || Array.isArray(newValue)) return newValue;
   const out = { ...oldValue };
@@ -34,13 +45,34 @@ function deepMerge(oldValue, newValue) {
 async function writeArchive(collectionPath, docSnap, rootCollection) {
   const data = convert(docSnap.data());
   const archivePath = 'firestoreArchive/' + (rootCollection ? 'root/' : 'subcollections/') + b64(collectionPath) + '/' + b64(docSnap.id);
-  await rtdb.ref(archivePath).set({ sourcePath: docSnap.ref.path, data });
+  const archiveValue = { sourcePath: docSnap.ref.path, data };
+  await rtdb.ref(archivePath).set(archiveValue);
+  const archiveCheck = await rtdb.ref(archivePath).get();
+  if (!archiveCheck.exists() || JSON.stringify(archiveCheck.val()) !== JSON.stringify(archiveValue)) {
+    throw new Error('Archive readback mismatch at ' + docSnap.ref.path);
+  }
   counts.archiveWrites++;
+  counts.archiveReadbacksVerified++;
   digest.update(docSnap.ref.path + '\n' + JSON.stringify(data) + '\n');
-  if (rootCollection && rootCollection !== 'users') {
-    const target = rtdb.ref(rootCollection + '/' + docSnap.id);
-    await target.transaction(current => deepMerge(current, data), undefined, false);
-    counts.operationalCollectionWrites++;
+
+  // Mirror every non-user root document and every nested document at its
+  // original Firestore path. User root documents are handled by the separate
+  // profile/balance allowlist migration; their subcollections still migrate.
+  const shouldMirror = rootCollection ? rootCollection !== 'users' : true;
+  const targetPath = rootCollection ? rootCollection + '/' + docSnap.id : docSnap.ref.path;
+  if (shouldMirror) {
+    const segments = targetPath.split('/');
+    if (segments.some(segment => /[.#$\\/\\[\\]]/.test(segment))) {
+      counts.unsafeOperationalPathsSkipped++;
+    } else {
+      const target = rtdb.ref(targetPath);
+      const result = await target.transaction(current => deepMerge(current, convertOperational(docSnap.data())), undefined, false);
+      if (!result.snapshot || JSON.stringify(result.snapshot.val()) !== JSON.stringify(await target.get().then(x => x.val()))) {
+        throw new Error('Operational RTDB readback mismatch at ' + docSnap.ref.path);
+      }
+      counts.operationalCollectionWrites++;
+      counts.operationalReadbacksVerified++;
+    }
   }
   const subcollections = await docSnap.ref.listCollections();
   for (const sub of subcollections) {
