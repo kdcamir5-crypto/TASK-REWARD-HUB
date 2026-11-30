@@ -1,10 +1,10 @@
-name: Deploy Firebase Balance Backend
+name: Deploy RTDB Rules Without Billing
 
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type DEPLOY_BALANCE_BACKEND_NOW to deploy Functions and RTDB rules'
+        description: 'Type DEPLOY_RTDB_RULES_NOW to deploy Realtime Database rules only'
         required: true
         type: string
 
@@ -12,38 +12,61 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
-    if: ${{ inputs.confirm == 'DEPLOY_BALANCE_BACKEND_NOW' }}
+  deploy-rtdb-rules:
+    if: ${{ inputs.confirm == 'DEPLOY_RTDB_RULES_NOW' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Validate backend JavaScript
-        run: node --check functions/index.js
-
-      - name: Install Functions dependencies
-        working-directory: functions
-        run: npm install --no-audit --no-fund
-
-      - name: Authenticate with Firebase service account
+      - name: Authenticate and deploy RTDB rules through the Realtime Database REST API
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
         run: |
-          test -n "$FIREBASE_SERVICE_ACCOUNT" || (echo "Missing FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD secret" && exit 1)
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const x=JSON.parse(s);if(!x.project_id||!x.client_email||!x.private_key)process.exit(1);})"
-          KEY_FILE="$RUNNER_TEMP/firebase-service-account.json"
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$KEY_FILE"
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$KEY_FILE" >> "$GITHUB_ENV"
-
-      - name: Deploy Cloud Functions and Realtime Database rules
-        run: npx --yes firebase-tools@latest deploy --only functions,database --project reward-hub-bd --non-interactive
-
-      - name: Remove temporary credentials
-        if: always()
-        run: rm -f "$RUNNER_TEMP/firebase-service-account.json"
+          node <<'NODE'
+          const crypto = require('node:crypto');
+          const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}');
+          if (sa.project_id !== 'reward-hub-bd' || !sa.client_email || !sa.private_key) {
+            throw new Error('Firebase service account secret is missing or belongs to another project.');
+          }
+          const b64 = value => Buffer.from(value).toString('base64url');
+          const now = Math.floor(Date.now() / 1000);
+          const header = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+          const claims = b64(JSON.stringify({
+            iss: sa.client_email,
+            scope: 'https://www.googleapis.com/auth/firebase.database',
+            aud: 'https://oauth2.googleapis.com/token',
+            iat: now,
+            exp: now + 3600
+          }));
+          const unsigned = header + '.' + claims;
+          const signer = crypto.createSign('RSA-SHA256');
+          signer.update(unsigned);
+          const assertion = unsigned + '.' + signer.sign(sa.private_key, 'base64url');
+          (async () => {
+            const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+              method: 'POST',
+              headers: { 'content-type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                assertion
+              })
+            });
+            const tokenData = await tokenResponse.json();
+            if (!tokenResponse.ok || !tokenData.access_token) {
+              throw new Error('Google OAuth failed: ' + JSON.stringify(tokenData));
+            }
+            const rules = require('./database.rules.json');
+            const rulesResponse = await fetch(
+              'https://reward-hub-bd-default-rtdb.firebaseio.com/.settings/rules.json?access_token=' +
+                encodeURIComponent(tokenData.access_token),
+              {
+                method: 'PUT',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(rules)
+              }
+            );
+            const result = await rulesResponse.text();
+            if (!rulesResponse.ok) {
+              throw new Error('RTDB rules deployment failed (' + rulesResponse.status + '): ' + result);
+            }
+            console.log('RTDB rules deployed successfully:', result);
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
