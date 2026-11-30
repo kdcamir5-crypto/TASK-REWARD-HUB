@@ -1,0 +1,200 @@
+name: Sync User Profiles to RTDB and Keep Only 15 Verified Telegram Balances
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-114-user-profiles-15-verified-balances-to-rtdb.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Firebase Admin
+        run: npm install firebase-admin
+      - name: Sync profiles and enforce verified balance allowlist
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD }}
+          RTDB_URL: https://reward-hub-bd-default-rtdb.firebaseio.com
+        run: |
+          node <<'NODE'
+          const admin = require('firebase-admin');
+          const BALANCE_KEY = /^balance$/i;
+          const SENSITIVE_BALANCE_KEY = /(balance|wallet|amount)/i;
+          const BAD_KEY = /[.#$\/[\]]/;
+          const EXPECTED_USERS = 114;
+          const EXPECTED_LINKED = 15;
+
+          function clean(value, stats) {
+            if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+            if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+            if (value instanceof Date) return value.toISOString();
+            if (value && typeof value.toDate === 'function') return value.toDate().toISOString();
+            if (Array.isArray(value)) return value.map(v => clean(v, stats)).filter(v => v !== undefined);
+            if (value && typeof value === 'object') {
+              if (typeof value.path === 'string' && value.constructor?.name === 'DocumentReference') return value.path;
+              if (typeof value.latitude === 'number' && typeof value.longitude === 'number') {
+                return { latitude: value.latitude, longitude: value.longitude };
+              }
+              const out = {};
+              for (const [key, child] of Object.entries(value)) {
+                if (BAD_KEY.test(key) || SENSITIVE_BALANCE_KEY.test(key)) { stats.omittedFields++; continue; }
+                const next = clean(child, stats);
+                if (next !== undefined) out[key] = next;
+              }
+              return out;
+            }
+            return undefined;
+          }
+
+          function merge(a, b) {
+            if (!a || typeof a !== 'object' || Array.isArray(a)) return b;
+            if (!b || typeof b !== 'object' || Array.isArray(b)) return b;
+            const out = { ...a };
+            for (const [key, value] of Object.entries(b)) {
+              out[key] = value && typeof value === 'object' && !Array.isArray(value)
+                ? merge(out[key], value) : value;
+            }
+            return out;
+          }
+
+          async function main() {
+            const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+            if (!raw) throw new Error('Missing Firebase service account secret.');
+            const sa = JSON.parse(raw);
+            if (sa.project_id !== 'reward-hub-bd') throw new Error('Wrong Firebase project. No data changed.');
+            admin.initializeApp({
+              credential: admin.credential.cert(sa),
+              databaseURL: process.env.RTDB_URL
+            });
+
+            const db = admin.firestore();
+            const rtdb = admin.database();
+            const [usersSnap, identitiesSnap, currentSnap] = await Promise.all([
+              db.collection('users').get(),
+              db.collection('telegramIdentities').get(),
+              rtdb.ref('users').get()
+            ]);
+
+            if (usersSnap.size !== EXPECTED_USERS) {
+              throw new Error('Safety stop: expected exactly ' + EXPECTED_USERS + ' Firestore user documents; found ' + usersSnap.size + '. No data changed.');
+            }
+
+            const users = new Map(usersSnap.docs.map(doc => [doc.id, doc.data()]));
+            const linked = new Map();
+            for (const identityDoc of identitiesSnap.docs) {
+              const identity = identityDoc.data();
+              const uid = identity.uid;
+              const telegramId = String(identity.telegramUserId || identityDoc.id);
+              if (!/^\d+$/.test(telegramId) || typeof uid !== 'string' || !users.has(uid)) continue;
+              const profile = users.get(uid);
+              if (String(profile.telegramUserId || '') !== telegramId) continue;
+              if (linked.has(uid) || [...linked.values()].includes(telegramId)) {
+                throw new Error('Safety stop: duplicate verified Telegram identity. No data changed.');
+              }
+              if (typeof profile.balance !== 'number' || !Number.isFinite(profile.balance) || profile.balance < 0) {
+                throw new Error('Safety stop: a verified Telegram profile has no valid main balance. No data changed.');
+              }
+              linked.set(uid, telegramId);
+            }
+            if (linked.size !== EXPECTED_LINKED) {
+              throw new Error('Safety stop: expected exactly ' + EXPECTED_LINKED + ' fully verified Telegram identities; found ' + linked.size + '. No data changed.');
+            }
+
+            const current = currentSnap.val() || {};
+            const updates = {};
+            const stats = { omittedFields: 0, profileCount: 0, balanceWrites: 0, balancesRemoved: 0 };
+            let alreadyMatching = 0;
+
+            for (const [uid, source] of users) {
+              if (!uid || BAD_KEY.test(uid)) throw new Error('Safety stop: invalid user document key. No data changed.');
+              const cleaned = clean(source, stats) || {};
+              const existingProfile = current[uid]?.profile;
+              const profile = merge(existingProfile, cleaned);
+              for (const key of Object.keys(profile)) {
+                if (SENSITIVE_BALANCE_KEY.test(key)) delete profile[key];
+              }
+              updates['users/' + uid + '/profile'] = profile;
+              stats.profileCount++;
+
+              const existingUser = current[uid] && typeof current[uid] === 'object' ? current[uid] : {};
+              if (linked.has(uid)) {
+                const expected = source.balance;
+                if (typeof existingUser.balance === 'number') {
+                  if (existingUser.balance !== expected) {
+                    throw new Error('Safety stop: a verified user has an RTDB balance that differs from Firestore. No data changed.');
+                  }
+                  alreadyMatching++;
+                } else if (existingUser.balance == null) {
+                  updates['users/' + uid + '/balance'] = expected;
+                  stats.balanceWrites++;
+                } else {
+                  throw new Error('Safety stop: a verified user has a non-numeric RTDB balance. No data changed.');
+                }
+                for (const key of Object.keys(existingUser)) {
+                  if (SENSITIVE_BALANCE_KEY.test(key) && !BALANCE_KEY.test(key)) {
+                    updates['users/' + uid + '/' + key] = null;
+                  }
+                }
+              } else {
+                for (const key of Object.keys(existingUser)) {
+                  if (SENSITIVE_BALANCE_KEY.test(key)) {
+                    updates['users/' + uid + '/' + key] = null;
+                    if (key === 'balance') stats.balancesRemoved++;
+                  }
+                }
+              }
+            }
+
+            if (Object.keys(updates).length === 0) throw new Error('No migration updates were prepared.');
+            await rtdb.ref().update(updates);
+
+            const verifySnap = await rtdb.ref('users').get();
+            const verify = verifySnap.val() || {};
+            let profilesVerified = 0, linkedBalancesVerified = 0, unlinkedBalanceFields = 0;
+            for (const [uid, source] of users) {
+              const node = verify[uid];
+              if (node && node.profile && typeof node.profile === 'object') profilesVerified++;
+              if (linked.has(uid)) {
+                if (node && node.balance === source.balance) linkedBalancesVerified++;
+              } else if (node && Object.keys(node).some(k => SENSITIVE_BALANCE_KEY.test(k))) {
+                unlinkedBalanceFields++;
+              }
+            }
+
+            console.log(JSON.stringify({
+              firestoreUserProfiles: usersSnap.size,
+              verifiedTelegramUsers: linked.size,
+              profilesWritten: stats.profileCount,
+              profilesVerified: profilesVerified,
+              verifiedBalancesWritten: stats.balanceWrites,
+              verifiedBalancesAlreadyMatching: alreadyMatching,
+              verifiedBalancesConfirmed: linkedBalancesVerified,
+              unlinkedProfilesWithAnyBalanceLikeRootField: unlinkedBalanceFields,
+              oldUnlinkedMainBalancesRemovedFromRTDB: stats.balancesRemoved,
+              omittedUnsupportedOrBalanceLikeProfileFields: stats.omittedFields,
+              firestoreModified: false,
+              noUserIdsNamesPhonesEmailsOrBalanceAmountsLogged: true
+            }, null, 2));
+
+            if (profilesVerified !== usersSnap.size ||
+                linkedBalancesVerified !== EXPECTED_LINKED ||
+                unlinkedBalanceFields !== 0) {
+              throw new Error('Post-write verification failed. Firestore source remains unchanged; inspect RTDB before further action.');
+            }
+            await admin.app().delete();
+          }
+
+          main().catch(async error => {
+            console.error('SYNC_FAILED=' + String(error.message || error).slice(0, 240));
+            try { await admin.app().delete(); } catch (_) {}
+            process.exit(1);
+          });
+          NODE
