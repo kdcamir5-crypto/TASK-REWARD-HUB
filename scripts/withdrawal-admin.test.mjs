@@ -53,3 +53,10 @@ test('non-admin RTDB profiles cannot read or settle withdrawals',async()=>{
  const result=await call(handlerFor(store),{action:'list'});
  assert.equal(result.status,403);assert.equal(result.data.code,'ADMIN_REQUIRED');
 });
+
+test('admin verify action checks RTDB profile role without Firestore',async()=>{
+ const initial=seedRequest();initial.users['admin-uid']={profile:{role:'admin'}};
+ const store=makeStore(initial);
+ const result=await call(handlerFor(store),{action:'verify'});
+ assert.equal(result.status,200);assert.equal(result.data.ok,true);assert.equal(result.data.admin,true);
+});
