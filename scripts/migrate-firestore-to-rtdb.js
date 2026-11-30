@@ -11,7 +11,7 @@ const db = admin.firestore();
 const rtdb = admin.database();
 
 const b64 = value => Buffer.from(String(value), 'utf8').toString('base64url');
-const safeKey = key => /[.#$\/[\]]/.test(key) ? '__fskey__' + b64(key) : key;
+const safeKey = key => (/[.#$\\/[\\]]/.test(key) || key.startsWith('__firestoreType') || key.startsWith('__fskey__')) ? '__fskey__' + b64(key) : key;
 const counts = { rootCollections: 0, rootDocuments: 0, nestedCollections: 0, nestedDocuments: 0, archiveWrites: 0, archiveReadbacksVerified: 0, operationalCollectionWrites: 0, operationalReadbacksVerified: 0, unsafeOperationalPathsSkipped: 0 };
 const digest = crypto.createHash('sha256');
 async function mapLimit(items, limit, fn) {
