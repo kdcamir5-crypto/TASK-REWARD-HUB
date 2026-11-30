@@ -411,12 +411,12 @@ async function submitWithdrawRequest(){
  try{
   const response=await fetch(TELEGRAM_AUTH_WORKER+'/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,accountName:name,accountNumber:number,method:selectedWithdrawMethod,packageId:selectedWithdrawPackage}),cache:'no-store'});
   const result=await response.json();
-  if(!response.ok||!result.ok)throw new Error(result.code||'WITHDRAWAL_FAILED');
+  if(!response.ok||!result.ok){window.__lastWithdrawalDiagnostic=result;throw new Error(result.code||'WITHDRAWAL_FAILED');}
   if(typeof result.balance==='number')renderAccountBalance(result.balance);
   selectedWithdrawPackage='';document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.remove('selected'));
   toast('উত্তোলনের অনুরোধ জমা হয়েছে। পেমেন্ট যাচাইয়ের অপেক্ষায় আছে।');
  }catch(error){
-  const messages={INSUFFICIENT_BALANCE:'আপনার ব্যালেন্স এই প্যাকেজের জন্য যথেষ্ট নয়।',TELEGRAM_NOT_LINKED:'আপনার Telegram অ্যাকাউন্টটি সংযুক্ত নেই।',INVALID_WITHDRAWAL:'উত্তোলনের তথ্য সঠিক নয়।',WITHDRAWAL_CHECKING:'অনুরোধ যাচাই করা যাচ্ছে না। ব্যালেন্স পরীক্ষা করে আবার চেষ্টা করুন।'};
+  if(error?.message==='WITHDRAWAL_CHECKING'&&window.__lastWithdrawalDiagnostic){const d=window.__lastWithdrawalDiagnostic;toast('লেনদেন ব্যর্থ ('+(d.diagnosticCode||'unknown')+(d.lastErrorHttpStatus?' / HTTP '+d.lastErrorHttpStatus:'')+'): '+(d.lastErrorDetail||'বিস্তারিত পাওয়া যায়নি'));}else {const messages={INSUFFICIENT_BALANCE:'আপনার ব্যালেন্স এই প্যাকেজের জন্য যথেষ্ট নয়।',TELEGRAM_NOT_LINKED:'আপনার Telegram অ্যাকাউন্টটি সংযুক্ত নেই।',INVALID_WITHDRAWAL:'উত্তোলনের তথ্য সঠিক নয়।',WITHDRAWAL_CHECKING:'অনুরোধ যাচাই করা যাচ্ছে না। ব্যালেন্স পরীক্ষা করে আবার চেষ্টা করুন।'};
   toast(messages[error?.message]||'উত্তোলনের অনুরোধ পাঠানো যায়নি। পরে আবার চেষ্টা করুন।');
  }finally{
   withdrawSubmitting=false;if(button){button.disabled=false;button.textContent='Withdraw Now';}
