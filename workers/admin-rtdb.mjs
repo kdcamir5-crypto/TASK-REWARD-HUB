@@ -84,6 +84,13 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
     const kind=body.kind,id=body.id,approve=body.approve===true,reason=String(body.reason||'').trim();
     if(!['deposits','bots'].includes(kind)||!validId(id)||(!approve&&(reason.length<3||reason.length>300)))fail('INVALID_PAYMENT_REVIEW');
     const collection=kind==='bots'?'botPurchaseRequests':'walletDeposits',path=collection+'/'+id;
+    const existing=await store.get(path);if(!existing)fail('PAYMENT_REQUEST_NOT_FOUND',404);
+    if(approve&&kind==='deposits'&&(existing.type!=='bKash'||!Number.isInteger(Number(existing.amount))||Number(existing.amount)<100||Number(existing.amount)>50000))fail('DEPOSIT_INVALID',409);
+    const botPackages={pulse:{name:'AI Pulse Bot v2',price:50,target:80,bonus:.10},quantum:{name:'Quantum Core Pro',price:100,target:160,bonus:.20},neural:{name:'Neural Matrix Bot',price:200,target:320,bonus:.40},cyber:{name:'Cyber Forge Titan',price:300,target:480,bonus:.60},apex:{name:'Apex Sentinel AI',price:500,target:800,bonus:1}};
+    if(approve&&kind==='bots'){
+      const pkg=botPackages[existing.botId];if(!pkg||Number(existing.amount)!==pkg.price||existing.paymentMethod!=='bKash')fail('BOT_PURCHASE_INVALID',409);
+      if(existing.referrerUid){if(!validId(existing.referrerUid)||existing.referrerUid===existing.uid||!/^\\d{8}$/.test(String(existing.referrerCode||'')))fail('REFERRER_INVALID',409);const refNode=await store.get('users/'+existing.referrerUid),refProfile=refNode?.profile&&typeof refNode.profile==='object'?refNode.profile:refNode;if(!refProfile||String(refProfile.collectorId||'')!==String(existing.referrerCode))fail('REFERRER_INVALID',409);}
+    }
     const claim=await store.transaction(path,current=>{
       if(!current)fail('PAYMENT_REQUEST_NOT_FOUND',404);
       if(current.status==='approved'||current.status==='rejected')fail('PAYMENT_ALREADY_REVIEWED',409);
@@ -114,9 +121,13 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
       const pkg=packages[record.botId];
       if(!pkg||Number(record.amount)!==pkg.price||record.paymentMethod!=='bKash')fail('BOT_PURCHASE_INVALID',409);
       const unlocked=profile.unlockedBots??[];
+      const bound=profile.purchaseReferrerUid||profile.referredByUid||profile.referrerUid||'';
+      if(bound&&bound!==record.referrerUid)fail('REFERRER_INVALID',409);
+      const currentUsd=profile.usdBalance===undefined?0:profile.usdBalance;
+      if(typeof currentUsd!=='number'||!Number.isFinite(currentUsd)||currentUsd<0)fail('USER_USD_BALANCE_INVALID',409);
       if(!Array.isArray(unlocked)||unlocked.includes(record.botId))fail('BOT_ALREADY_UNLOCKED',409);
       const next={...user,paymentReviewLedger:{...ledger,[id]:{kind,adminUid,creditedAt:now}}};
-      const nextProfile={...profile,usdBalance:Number((Number(profile.usdBalance||0)+pkg.bonus).toFixed(2)),unlockedBots:[...unlocked,record.botId],lastBotPurchaseId:id,purchaseReferrerUid:record.referrerUid||'',purchaseReferrerCode:record.referrerCode||'',updatedAt:now};
+      const nextProfile={...profile,usdBalance:Number((currentUsd+pkg.bonus).toFixed(2)),unlockedBots:[...unlocked,record.botId],lastBotPurchaseId:id,purchaseReferrerUid:record.referrerUid||'',purchaseReferrerCode:record.referrerCode||'',updatedAt:now};
       if(user.profile&&typeof user.profile==='object')next.profile=nextProfile;else Object.assign(next,nextProfile);
       next.botMining={...(user.botMining||{}),[pkg.id]:{botId:pkg.id,botName:pkg.name,durationDays:30,targetReward:pkg.target,earnedReward:0,status:'running',startedAt:now,purchaseId:id}};
       return next;
