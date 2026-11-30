@@ -91,3 +91,13 @@ test('bot purchase approval unlocks once and credits the saved referrer by five 
  assert.equal(store.data.users['ref-user'].balance,22.5);
  assert.equal(store.data.users['ref-user'].profile.referralEarnings,2.5);
 });
+
+test('RTDB member pages expose only allowlisted profile fields',async()=>{
+ const store=makeStore({users:{'user-1':{balance:55,profile:{name:'Member',role:'user',collectorId:'12345678'},passwordHash:'must-not-leak',secretToken:'must-not-leak'}}});
+ store.query=async(path,params)=>{assert.equal(path,'users');assert.equal(params.orderBy,'"$key"');return {'user-1':store.data.users['user-1']};};
+ const result=await adminDataAction({action:'listUsers'},'admin-1',store);
+ assert.equal(result.rows[0].name,'Member');assert.equal(result.rows[0].balance,55);
+ assert.equal(result.rows[0].role,'user');assert.equal(result.rows[0].passwordHash,undefined);assert.equal(result.rows[0].secretToken,undefined);
+ const detail=await adminDataAction({action:'getUser',id:'user-1'},'admin-1',store);
+ assert.equal(detail.user.secretToken,undefined);
+});
