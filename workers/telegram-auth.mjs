@@ -49,10 +49,10 @@ async function oauth(sa,fetcher=fetch){
 function value(v){if('stringValue'in v)return v.stringValue;if('integerValue'in v)return Number(v.integerValue);if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;if('timestampValue'in v)return v.timestampValue;return null;}
 export class IdentityStore{
  constructor(project,authorize,fetcher=fetch,base='https://reward-hub-bd-default-rtdb.firebaseio.com'){
-  this.root=base.replace(/\\/$/,'');this.authorize=authorize;this.fetcher=fetcher;
+  this.root=base.endsWith('/')?base.slice(0,-1):base;this.authorize=authorize;this.fetcher=fetcher;
  }
  async call(path,method='GET',body,extraHeaders={}){
-  const clean=String(path||'').replace(/^\\/+|\\/+$/g,'');
+  const clean=String(path||'').split('/').filter(Boolean).join('/');
   const url=this.root+'/'+(clean?clean.split('/').map(encodeURIComponent).join('/')+'.json':'.json');
   try{
    return await requestJson(url,{method,headers:{Authorization:'Bearer '+await this.authorize(),...(body===undefined?{}:{'Content-Type':'application/json'}),...extraHeaders},...(body===undefined?{}:{body:JSON.stringify(body)})},this.fetcher);
@@ -62,7 +62,7 @@ export class IdentityStore{
  async read(paths){return Promise.all(paths.map(path=>this.get(path)));}
  async transaction(path,mutate){
   for(let attempt=0;attempt<8;attempt++){
-   const clean=String(path).replace(/^\\/+|\\/+$/g,'');
+   const clean=String(path).split('/').filter(Boolean).join('/');
    const url=this.root+'/'+clean.split('/').map(encodeURIComponent).join('/')+'.json';
    const token=await this.authorize();
    const response=await this.fetcher(url,{headers:{Authorization:'Bearer '+token,'X-Firebase-ETag':'true'},signal:AbortSignal.timeout(15000)});
