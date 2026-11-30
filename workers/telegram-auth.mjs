@@ -60,6 +60,12 @@ export class IdentityStore{
   }catch(e){if(e.httpStatus===404&&method==='GET')return null;throw e;}
  }
  async get(path){return this.call(path);}
+ async query(path,params={}){
+  const clean=String(path||'').split('/').filter(Boolean).join('/');
+  const url=new URL(this.root+'/'+(clean?clean.split('/').map(encodeURIComponent).join('/')+'.json':'.json'));
+  for(const [key,val] of Object.entries(params))url.searchParams.set(key,String(val));
+  return requestJson(url.toString(),{headers:{Authorization:'Bearer '+await this.authorize()}},this.fetcher);
+ }
  async read(paths){return Promise.all(paths.map(path=>this.get(path)));}
  async transaction(path,mutate){
   for(let attempt=0;attempt<8;attempt++){
