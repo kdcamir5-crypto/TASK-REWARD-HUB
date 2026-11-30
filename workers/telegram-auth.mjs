@@ -344,7 +344,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    fail('INVALID_REQUEST',400);
   }
   if(url.pathname==='/withdraw'||url.pathname==='/admin/balance-adjust'){
-   const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
    if(url.pathname==='/withdraw')return reply(await submitWithdrawal(body,telegram.id,store));
    return reply(await adminAdjustBalance(body,telegram.id,env,store));
   }
