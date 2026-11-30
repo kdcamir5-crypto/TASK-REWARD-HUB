@@ -65,14 +65,14 @@ export class IdentityStore{
    const clean=String(path).split('/').filter(Boolean).join('/');
    const url=this.root+'/'+clean.split('/').map(encodeURIComponent).join('/')+'.json';
    const token=await this.authorize();
-   const response=await this.fetcher(url,{headers:{Authorization:'Bearer '+token,'X-Firebase-ETag':'true'},signal:AbortSignal.timeout(15000)});
+   const response=await this.fetcher.call(globalThis,url,{headers:{Authorization:'Bearer '+token,'X-Firebase-ETag':'true'},signal:AbortSignal.timeout(15000)});
    if(!response.ok){let detail='';try{detail=(await response.text()).slice(0,500);}catch(_){}const e=new AuthError('RTDB_TRANSACTION_READ_FAILED',503);e.httpStatus=response.status;e.firebaseMessage=detail;throw e;}
    const current=await response.json(),etag=response.headers.get('ETag');
    if(!etag)fail('RTDB_ETAG_MISSING',503);
    const next=mutate(current);
    if(next===undefined)return {committed:false,snapshot:current};
    let put;
-   try{put=await this.fetcher(url,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','If-Match':etag},body:JSON.stringify(next),signal:AbortSignal.timeout(15000)});}catch(error){const e=new AuthError('RTDB_TRANSACTION_WRITE_NETWORK_FAILED',503);e.firebaseMessage=String(error?.message||error).slice(0,300);throw e;}
+   try{put=await this.fetcher.call(globalThis,url,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','If-Match':etag},body:JSON.stringify(next),signal:AbortSignal.timeout(15000)});}catch(error){const e=new AuthError('RTDB_TRANSACTION_WRITE_NETWORK_FAILED',503);e.firebaseMessage=String(error?.message||error).slice(0,300);throw e;}
    if(put.status===412)continue;
    if(!put.ok){let detail='';try{detail=(await put.text()).slice(0,500);}catch(_){}const e=new AuthError('RTDB_TRANSACTION_WRITE_FAILED',503);e.httpStatus=put.status;e.firebaseMessage=detail;throw e;}
    return {committed:true,snapshot:await put.json()};
