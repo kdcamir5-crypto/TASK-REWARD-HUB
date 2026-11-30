@@ -63,7 +63,7 @@ function deepMerge(oldValue, newValue) {
 }
 async function writeArchive(collectionPath, docSnap, rootCollection) {
   const data = convert(docSnap.data());
-  const archivePath = 'firestoreArchive/' + (rootCollection ? 'root/' : 'subcollections/') + b64(collectionPath) + '/' + b64(docSnap.id);
+  const archivePath = 'firestoreArchiveV2/' + (rootCollection ? 'root/' : 'subcollections/') + b64(collectionPath) + '/' + b64(docSnap.id);
   const archiveValue = { sourcePath: docSnap.ref.path, data };
   await rtdb.ref(archivePath).set(archiveValue);
   const archiveCheck = await rtdb.ref(archivePath).get();
@@ -130,7 +130,7 @@ async function main() {
     }
   }
   const result = { ...counts, sourceSha256: digest.digest('hex'), firestoreModified: false, completeRecursiveExport: true };
-  await rtdb.ref('firestoreMigrationMetadata/latest').set({ ...result, completedAt: admin.database.ServerValue.TIMESTAMP });
+  await rtdb.ref('firestoreMigrationMetadata/v2').set({ ...result, completedAt: admin.database.ServerValue.TIMESTAMP });
   console.log('MIGRATION_RESULT=' + JSON.stringify(result));
 }
 main().catch(error => { console.error('MIGRATION_FAILED=' + String(error && error.stack || error).slice(0, 1800)); process.exitCode = 1; })
