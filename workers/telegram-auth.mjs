@@ -342,15 +342,79 @@ async function settleAdminWithdrawal(body,adminUid,store){
  return {ok:true,status:'rejected',requestId:id,refunded:debit,alreadySettled:!final.committed};
 }
 
+
+const MONETAG_ZONE_ID='12051888',MONETAG_REQUEST_VAR='daily_reward';
+function monetagYmid(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
+export async function createMonetagAdSession(store,uid,telegramId,now=Date.now()){
+ const settings=await store.get('appSettings/adSettings')||{active:false,rewardMinor:100,dailyLimit:50};
+ if(settings.active!==true)fail('ADS_DISABLED',403);
+ const rewardMinor=Number(settings.rewardMinor),dailyLimit=Number(settings.dailyLimit);
+ if(!Number.isInteger(rewardMinor)||rewardMinor<1||rewardMinor>10000||!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>500)fail('AD_SETTINGS_INVALID',503);
+ const day=dhakaDay(now),counterPath='adDailyLimits/'+uid+'/'+day;
+ const counter=await store.transaction(counterPath,current=>{
+  const count=Number(current?.count||0);
+  if(!Number.isInteger(count)||count<0)fail('AD_COUNTER_INVALID',503);
+  if(count>=dailyLimit)return undefined;
+  return {count:count+1,updatedAt:now};
+ });
+ if(!counter.committed)fail('DAILY_AD_LIMIT',429);
+ const ymid=monetagYmid(),session={uid,telegramId:String(telegramId),zoneId:MONETAG_ZONE_ID,requestVar:MONETAG_REQUEST_VAR,rewardMinor,day,createdAt:now,expiresAt:now+48*60*60*1000,status:'pending'};
+ try{if(!await store.createIfAbsent('adSessions/'+ymid,session))fail('AD_SESSION_COLLISION',503);}
+ catch(error){await store.transaction(counterPath,current=>current&&current.count>0?{...current,count:current.count-1,updatedAt:Date.now()}:undefined).catch(()=>{});throw error;}
+ return {ok:true,ymid,rewardMinor,dailyLimit,used:counter.snapshot.count};
+}
+export async function monetagPostback(url,env,store,now=Date.now()){
+ const p=url.searchParams,secret=p.get('secret')||'';
+ if(!env.MONETAG_POSTBACK_SECRET||secret!==env.MONETAG_POSTBACK_SECRET)fail('POSTBACK_UNAUTHORIZED',401);
+ const ymid=p.get('ymid')||'';
+ if(!/^[a-f0-9]{32}$/.test(ymid))fail('INVALID_POSTBACK',400);
+ if(p.get('zone_id')!==MONETAG_ZONE_ID||p.get('event_type')!=='impression'||p.get('reward_event_type')!=='valued'||p.get('request_var')!==MONETAG_REQUEST_VAR)fail('POSTBACK_NOT_REWARDED',400);
+ const session=await store.get('adSessions/'+ymid);
+ if(!session||session.zoneId!==MONETAG_ZONE_ID||session.requestVar!==MONETAG_REQUEST_VAR)fail('AD_SESSION_NOT_FOUND',404);
+ if(p.get('telegram_id')&&String(p.get('telegram_id'))!==String(session.telegramId))fail('POSTBACK_IDENTITY_MISMATCH',403);
+ if(!Number.isFinite(session.createdAt)||now-session.createdAt>48*60*60*1000||session.createdAt>now+60000)fail('AD_SESSION_EXPIRED',410);
+ const uid=session.uid,rewardMinor=Number(session.rewardMinor);
+ if(typeof uid!=='string'||!uid||!Number.isInteger(rewardMinor)||rewardMinor<1)fail('AD_SESSION_INVALID',503);
+ const credited=await store.transaction('users/'+uid,current=>{
+  if(!current||typeof current!=='object'||Array.isArray(current))fail('USER_NOT_FOUND',404);
+  const rewards=current.adRewards&&typeof current.adRewards==='object'?current.adRewards:{};
+  if(Object.prototype.hasOwnProperty.call(rewards,ymid))return undefined;
+  const balance=Number(current.balance);
+  if(!Number.isFinite(balance)||balance<0)fail('USER_BALANCE_INVALID',503);
+  const stats=current.adStats&&typeof current.adStats==='object'?current.adStats:{};
+  const daily=stats[String(session.day)]&&typeof stats[String(session.day)]==='object'?stats[String(session.day)]:{};
+  return {...current,balance:Number(((Math.round(balance*100)+rewardMinor)/100).toFixed(2)),adRewards:{...rewards,[ymid]:{amountMinor:rewardMinor,currency:'BDT',zoneId:MONETAG_ZONE_ID,createdAt:now,day:session.day}},adStats:{...stats,[String(session.day)]:{count:Number(daily.count||0)+1,earnedMinor:Number(daily.earnedMinor||0)+rewardMinor}}};
+ });
+ const userAfter=credited.snapshot;
+ if(!credited.committed&&!userAfter?.adRewards?.[ymid])fail('AD_REWARD_CONFLICT',503);
+ const final=await store.transaction('adSessions/'+ymid,current=>{
+  if(!current)fail('AD_SESSION_NOT_FOUND',404);
+  if(current.status==='credited')return undefined;
+  return {...current,status:'credited',creditedAt:now};
+ });
+ if(!final.committed&&final.snapshot?.status!=='credited')fail('AD_SESSION_FINALIZE_FAILED',503);
+ return {ok:true,credited:true,duplicate:!credited.committed,balance:userAfter.balance,rewardMinor};
+}
+export async function monetagAdStatus(store,uid,ymid=null,now=Date.now()){
+ const settings=await store.get('appSettings/adSettings')||{active:false,rewardMinor:100,dailyLimit:50};
+ const day=dhakaDay(now),[counter,user]=await store.read(['adDailyLimits/'+uid+'/'+day,'users/'+uid]);
+ let session=null;
+ if(ymid!==null){if(typeof ymid!=='string'||!/^[a-f0-9]{32}$/.test(ymid))fail('INVALID_AD_SESSION',400);session=await store.get('adSessions/'+ymid);if(session&&session.uid!==uid)fail('AD_SESSION_FORBIDDEN',403);}
+ return {ok:true,active:settings.active===true,rewardMinor:Number(settings.rewardMinor)||100,dailyLimit:Number(settings.dailyLimit)||50,used:Number(counter?.count)||0,balance:typeof user?.balance==='number'?user.balance:null,sessionStatus:session?.status||null};
+}
+
 export function createHandler(dependencies={}){return async(request,env)=>{
  const origin=request.headers.get('Origin'),url=new URL(request.url),headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',Vary:'Origin'};
  const allowedOrigins=[ORIGIN,'https://task-reward-hub-admin.pages.dev'];
  if(allowedOrigins.includes(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:6,storage:'rtdb',automaticBalanceRestore:true,dailyServerSpin:true,adminWithdrawals:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:7,storage:'rtdb',automaticBalanceRestore:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true});}
+ if(request.method==='GET'&&url.pathname==='/monetag/postback'){
+  try{serviceAccount(env);const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(serviceAccount(env),fetcher));const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);const result=await monetagPostback(url,env,store);return reply(result,200);}catch(e){return reply({ok:false,code:e?.code||'POSTBACK_FAILED'},Number.isInteger(e?.status)?e.status:503);}
+ }
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
@@ -386,6 +450,12 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    const uid=await store.linkedUid(telegram.id);
    const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
    return reply({ok:true,balance});
+  }
+  if(url.pathname==='/ads/session'||url.pathname==='/ads/status'){
+   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const uid=await store.linkedUid(telegram.id);
+   if(url.pathname==='/ads/session')return reply(await (dependencies.createMonetagAdSession||createMonetagAdSession)(store,uid,telegram.id));
+   return reply(await (dependencies.monetagAdStatus||monetagAdStatus)(store,uid,typeof body.ymid==='string'?body.ymid:null));
   }
   if(url.pathname==='/spin/status'||url.pathname==='/spin/claim'){
    const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
