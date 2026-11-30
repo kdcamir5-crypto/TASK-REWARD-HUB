@@ -60,3 +60,34 @@ test('admin verify action checks RTDB profile role without Firestore',async()=>{
  const result=await call(handlerFor(store),{action:'verify'});
  assert.equal(result.status,200);assert.equal(result.data.ok,true);assert.equal(result.data.admin,true);
 });
+
+function withdrawalStore(seed,{transactionError=false}={}){
+ const store=makeStore(seed);let counter=0;
+ store.call=async(path,method='GET',body)=>{
+  if(method==='POST'&&path==='withdrawals'){const id='new-'+(++counter);store.data.withdrawals??={};store.data.withdrawals[id]=clone(body);return {name:id};}
+  if(method==='PATCH'){const parts=path.split('/');const id=parts[1];store.data.withdrawals[id]={...(store.data.withdrawals[id]||{}),...clone(body)};return store.data.withdrawals[id];}
+  return null;
+ };
+ store.transaction=async(path,mutate)=>{if(transactionError)throw new Error('simulated RTDB transaction error');return makeStore(store.data).transaction(path,mutate);};
+ return store;
+}
+async function callWithdraw(store,body){
+ const handler=createHandler({store,accessToken:async()=>'test-access',verifyTelegram:async()=>({id:'123456789'})});
+ const request=new Request('https://worker.test/withdraw',{method:'POST',headers:{Origin:'https://kdcamir5-crypto.github.io','Content-Type':'application/json'},body:JSON.stringify({...body,initData:'test'})});
+ const response=await handler(request,env);return {status:response.status,data:await response.json()};
+}
+test('withdraw request deducts balance and changes request from processing to pending on success',async()=>{
+ const store=withdrawalStore({users:{'user-1':{balance:500,profile:{telegramUserId:'123456789'}}},telegramIdentities:{'123456789':{uid:'user-1',telegramUserId:'123456789'}},withdrawals:{}});
+ store.linkedUid=async()=> 'user-1';
+ store.transaction=async(path,mutate)=>{const current=store.data.users['user-1'].balance;const next=mutate(current);if(next===undefined)return {committed:false,snapshot:current};store.data.users['user-1'].balance=next;return {committed:true,snapshot:next};};
+ const result=await callWithdraw(store,{packageId:'220',method:'bkash',accountName:'Test User',accountNumber:'01712345678'});
+ assert.equal(result.status,200);assert.equal(result.data.ok,true);assert.equal(store.data.users['user-1'].balance,280);
+ assert.equal(store.data.withdrawals['new-1'].status,'pending');assert.equal(store.data.withdrawals['new-1'].balanceAfter,280);
+});
+test('balance transaction failure marks withdrawal failed instead of leaving it stuck processing',async()=>{
+ const store=withdrawalStore({users:{'user-1':{balance:500,profile:{telegramUserId:'123456789'}}},withdrawals:{}},{transactionError:true});
+ store.linkedUid=async()=> 'user-1';
+ const result=await callWithdraw(store,{packageId:'220',method:'bkash',accountName:'Test User',accountNumber:'01712345678'});
+ assert.equal(result.status,503);assert.equal(result.data.code,'WITHDRAWAL_CHECKING');
+ assert.equal(store.data.withdrawals['new-1'].status,'failed');assert.equal(store.data.withdrawals['new-1'].lastError,'balance_transaction_failed');
+});
