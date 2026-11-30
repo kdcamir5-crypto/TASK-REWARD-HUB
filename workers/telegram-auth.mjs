@@ -221,7 +221,7 @@ async function submitWithdrawal(body,telegramId,store){
    return Number((current-pack.debit).toFixed(2));
   });
  }catch(_){
-  await store.call("withdrawals/"+key,"PATCH",{lastError:"balance_transaction_failed"}).catch(()=>{});
+  await store.call("withdrawals/"+key,"PATCH",{status:"failed",lastError:"balance_transaction_failed",resolvedAt:Date.now()}).catch(()=>{});
   fail("WITHDRAWAL_CHECKING",503);
  }
  if(!tx.committed){
