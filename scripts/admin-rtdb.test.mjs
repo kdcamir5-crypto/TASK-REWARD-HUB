@@ -22,6 +22,14 @@ test('payment settings are validated and written to RTDB with admin audit fields
  const result=await adminDataAction({action:'savePaymentSettings',bkashNumber:'01712345678',instructions:'Pay here',active:true},'admin-1',store,1234);
  assert.equal(result.value.active,true);assert.equal(store.data.appSettings.paymentSettings.updatedBy,'admin-1');
 });
+test('Monetag ad settings default to one BDT and save validated RTDB controls',async()=>{
+ const store=makeStore();
+ const defaults=await adminDataAction({action:'getSetting',key:'adSettings'},'admin-1',store);
+ assert.deepEqual(defaults.value,{active:false,rewardMinor:100,dailyLimit:50,currency:'BDT'});
+ await assert.rejects(()=>adminDataAction({action:'saveAdSettings',active:true,rewardMinor:0,dailyLimit:50},'admin-1',store),/INVALID_AD_SETTINGS/);
+ const saved=await adminDataAction({action:'saveAdSettings',active:true,rewardMinor:100,dailyLimit:40},'admin-1',store,4321);
+ assert.equal(saved.value.rewardMinor,100);assert.equal(saved.value.currency,'BDT');assert.equal(saved.value.dailyLimit,40);assert.equal(saved.value.updatedBy,'admin-1');
+});
 test('maintenance setting is written without touching unrelated settings',async()=>{
  const store=makeStore({appSettings:{transactionControls:{other:true}}});
  await adminDataAction({action:'setMaintenance',enabled:true},'admin-1',store,5678);
