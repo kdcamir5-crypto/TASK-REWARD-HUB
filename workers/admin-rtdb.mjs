@@ -191,8 +191,17 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
     return {ok:true,rows:Object.entries(node).filter(([,v])=>v&&typeof v==='object'&&!Array.isArray(v)).map(([id,value])=>({...value,id}))};
   }
   if (action==='getSetting') {
-    if (!['paymentSettings','transactionControls'].includes(body.key)) fail('SETTING_NOT_ALLOWED');
-    return {ok:true,value:await store.get('appSettings/'+body.key)||{}};
+    if (!['paymentSettings','transactionControls','adSettings'].includes(body.key)) fail('SETTING_NOT_ALLOWED');
+    const value=await store.get('appSettings/'+body.key);
+    return {ok:true,value:value||(body.key==='adSettings'?{active:false,rewardMinor:100,dailyLimit:50,currency:'BDT'}:{})};
+  }
+  if (action==='saveAdSettings') {
+    const active=body.active===true;
+    const rewardMinor=Number(body.rewardMinor),dailyLimit=Number(body.dailyLimit);
+    if(typeof body.active!=='boolean'||!Number.isInteger(rewardMinor)||rewardMinor<1||rewardMinor>10000||!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>500)fail('INVALID_AD_SETTINGS');
+    const value={active,rewardMinor,dailyLimit,currency:'BDT',updatedAt:now,updatedBy:adminUid};
+    const tx=await store.transaction('appSettings/adSettings',current=>({...((current&&typeof current==='object'&&!Array.isArray(current))?current:{}),...value}));
+    return {ok:true,value:tx.snapshot};
   }
   if (action==='savePaymentSettings') {
     const number=typeof body.bkashNumber==='string'?body.bkashNumber.trim():'';
