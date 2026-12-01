@@ -351,17 +351,20 @@ export async function createMonetagAdSession(store,uid,telegramId,now=Date.now()
  const rewardMinor=Number(settings.rewardMinor),dailyLimit=Number(settings.dailyLimit);
  if(!Number.isInteger(rewardMinor)||rewardMinor<1||rewardMinor>10000||!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>500)fail('AD_SETTINGS_INVALID',503);
  const day=dhakaDay(now),counterPath='adDailyLimits/'+uid+'/'+day;
+ const ymid=monetagYmid(),session={uid,telegramId:String(telegramId),zoneId:MONETAG_ZONE_ID,requestVar:MONETAG_REQUEST_VAR,rewardMinor,day,createdAt:now,expiresAt:now+48*60*60*1000,status:'pending'};
  const counter=await store.transaction(counterPath,current=>{
   const count=Number(current?.count||0);
   if(!Number.isInteger(count)||count<0)fail('AD_COUNTER_INVALID',503);
-  if(count>=dailyLimit)return undefined;
-  return {count:count+1,updatedAt:now};
+  const pending=current?.pending&&typeof current.pending==='object'?current.pending:{};
+  const active=Object.fromEntries(Object.entries(pending).filter(([id,expiry])=>typeof expiry==='number'&&expiry>now));
+  if(count+Object.keys(active).length>=dailyLimit)return undefined;
+  active[ymid]=session.expiresAt;
+  return {count,pending:active,updatedAt:now};
  });
  if(!counter.committed)fail('DAILY_AD_LIMIT',429);
- const ymid=monetagYmid(),session={uid,telegramId:String(telegramId),zoneId:MONETAG_ZONE_ID,requestVar:MONETAG_REQUEST_VAR,rewardMinor,day,createdAt:now,expiresAt:now+48*60*60*1000,status:'pending'};
  try{if(!await store.createIfAbsent('adSessions/'+ymid,session))fail('AD_SESSION_COLLISION',503);}
- catch(error){await store.transaction(counterPath,current=>current&&current.count>0?{...current,count:current.count-1,updatedAt:Date.now()}:undefined).catch(()=>{});throw error;}
- return {ok:true,ymid,rewardMinor,dailyLimit,used:counter.snapshot.count};
+ catch(error){await store.transaction(counterPath,current=>{if(!current)return undefined;const pending={...(current.pending||{})};delete pending[ymid];return {...current,pending,updatedAt:Date.now()};}).catch(()=>{});throw error;}
+ return {ok:true,ymid,rewardMinor,dailyLimit,used:counter.snapshot.count+Object.keys(counter.snapshot.pending||{}).length};
 }
 export async function monetagPostback(url,env,store,now=Date.now()){
  const p=url.searchParams,secret=p.get('secret')||'';
@@ -372,7 +375,12 @@ export async function monetagPostback(url,env,store,now=Date.now()){
  const session=await store.get('adSessions/'+ymid);
  if(!session||session.zoneId!==MONETAG_ZONE_ID||session.requestVar!==MONETAG_REQUEST_VAR)fail('AD_SESSION_NOT_FOUND',404);
  if(p.get('telegram_id')&&String(p.get('telegram_id'))!==String(session.telegramId))fail('POSTBACK_IDENTITY_MISMATCH',403);
- if(p.get('event_type')!=='impression'||p.get('reward_event_type')!=='valued')return {ok:true,credited:false,ignored:true};
+ if(p.get('event_type')!=='impression'||p.get('reward_event_type')!=='valued'){
+  const counterPath='adDailyLimits/'+session.uid+'/'+session.day;
+  await store.transaction(counterPath,current=>{if(!current)return undefined;const pending={...(current.pending||{})};delete pending[ymid];return {...current,pending,updatedAt:now};});
+  await store.transaction('adSessions/'+ymid,current=>current?{...current,status:'not_rewarded',resolvedAt:now}:undefined);
+  return {ok:true,credited:false,ignored:true};
+ }
  if(!Number.isFinite(session.createdAt)||now-session.createdAt>48*60*60*1000||session.createdAt>now+60000)fail('AD_SESSION_EXPIRED',410);
  const uid=session.uid,rewardMinor=Number(session.rewardMinor);
  if(typeof uid!=='string'||!uid||!Number.isInteger(rewardMinor)||rewardMinor<1)fail('AD_SESSION_INVALID',503);
@@ -388,6 +396,16 @@ export async function monetagPostback(url,env,store,now=Date.now()){
  });
  const userAfter=credited.snapshot;
  if(!credited.committed&&!userAfter?.adRewards?.[ymid])fail('AD_REWARD_CONFLICT',503);
+ const counterPath='adDailyLimits/'+uid+'/'+session.day;
+ const counterTx=await store.transaction(counterPath,current=>{
+  if(!current)return undefined;
+  const pending={...(current.pending||{})};
+  const wasPending=Object.prototype.hasOwnProperty.call(pending,ymid);
+  delete pending[ymid];
+  if(!credited.committed)return {...current,pending,updatedAt:now};
+  return {...current,count:Number(current.count||0)+1,pending,updatedAt:now};
+ });
+ if(!counterTx.committed&& !counterTx.snapshot)fail('AD_COUNTER_FINALIZE_FAILED',503);
  const final=await store.transaction('adSessions/'+ymid,current=>{
   if(!current)fail('AD_SESSION_NOT_FOUND',404);
   if(current.status==='credited')return undefined;
@@ -401,7 +419,7 @@ export async function monetagAdStatus(store,uid,ymid=null,now=Date.now()){
  const day=dhakaDay(now),[counter,user]=await store.read(['adDailyLimits/'+uid+'/'+day,'users/'+uid]);
  let session=null;
  if(ymid!==null){if(typeof ymid!=='string'||!/^[a-f0-9]{32}$/.test(ymid))fail('INVALID_AD_SESSION',400);session=await store.get('adSessions/'+ymid);if(session&&session.uid!==uid)fail('AD_SESSION_FORBIDDEN',403);}
- const earnedMinor=Number(user?.adStats?.[String(day)]?.earnedMinor)||0;return {ok:true,active:settings.active===true,rewardMinor:Number(settings.rewardMinor)||100,dailyLimit:Number(settings.dailyLimit)||50,used:Number(counter?.count)||0,earnedMinor,balance:typeof user?.balance==='number'?user.balance:null,sessionStatus:session?.status||null};
+ const earnedMinor=Number(user?.adStats?.[String(day)]?.earnedMinor)||0;return {ok:true,active:settings.active===true,rewardMinor:Number(settings.rewardMinor)||100,dailyLimit:Number(settings.dailyLimit)||50,used:Number(user?.adStats?.[String(day)]?.count)||0,earnedMinor,balance:typeof user?.balance==='number'?user.balance:null,sessionStatus:session?.status||null};
 }
 
 export function createHandler(dependencies={}){return async(request,env)=>{
