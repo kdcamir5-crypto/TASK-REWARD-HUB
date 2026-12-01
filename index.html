@@ -69,7 +69,7 @@
 .profile-row{width:100%;height:72px;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border-bottom:1px solid #eef1f5;padding:0 1px}
 .profile-row:last-child{border-bottom:0}
 .menu-icon{width:43px;height:43px;flex:0 0 43px;border-radius:12px;display:grid;place-items:center;font-size:21px;font-weight:800}
-.menu-icon.edit{background:#eef2ff;color:#5145cd}.menu-icon.withdraw{background:#fce7f3;color:#db2777}.menu-icon.history{background:#e6f7ee;color:#15945a}.menu-icon.refer{background:#ebf3ff;color:#2563eb}.menu-icon.leader{background:#fff1e6;color:#ea7a24}.menu-icon.support{background:#edf4fa;color:#3977a8}
+.menu-icon.edit{background:#eef2ff;color:#5145cd}.menu-icon.withdraw{background:#fce7f3;color:#db2777}.menu-icon.history{background:#e6f7ee;color:#15945a}.menu-icon.refer{background:#ebf3ff;color:#2563eb}.menu-icon.support{background:#edf4fa;color:#3977a8}
 .menu-copy{min-width:0;flex:1}.menu-copy strong{display:block;font-size:13px;color:#1f2937;font-weight:800}.menu-copy span{display:block;font-size:11px;color:#6b7280;margin-top:4px}
 .menu-arrow{font-size:24px;color:#aeb7c4;font-weight:400;padding-right:3px}
 .social-floats{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 17px),17px);bottom:83px;display:flex;flex-direction:column;gap:9px}
@@ -160,49 +160,6 @@
 @media(max-width:360px){.refer-content{padding-left:12px;padding-right:12px}.refer-card{padding:14px}.refer-linktext{font-size:9px}}
 
 
-/* Wallet > Invite Contest leaderboard */
-.lb-page{min-height:100vh;background:linear-gradient(180deg,#eaf6f0 0%,#f3f5f8 46%,#f3f5f8 100%);padding-bottom:166px}
-.lb-head{height:112px;background:linear-gradient(110deg,#1a4bd8,#1d56e8);border-radius:0 0 26px 26px;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;text-align:center;box-shadow:0 5px 14px #173d9a25}
-.lb-head .back{top:17px;left:16px}
-.lb-title{font-size:19px;font-weight:950;line-height:1.2}.lb-subtitle{font-size:11px;font-weight:650;color:#e8efff;margin-top:6px}
-.lb-content{padding:14px 14px 18px;display:flex;flex-direction:column;gap:14px}
-.lb-switch{height:48px;padding:4px;border-radius:999px;background:#e3f3ea;display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.lb-switch button{border:0;border-radius:999px;background:transparent;color:#4b5563;font-size:13px;font-weight:850}
-.lb-switch button.active{background:linear-gradient(110deg,#16a34a,#22c55e);color:#fff;box-shadow:0 3px 8px #16a34a35}
-.lb-prize{background:#fff;border-radius:22px;padding:17px 14px 15px;text-align:center;box-shadow:0 6px 18px #0000000d}
-.lb-badges{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}
-.lb-badge{border-radius:999px;padding:7px 12px;font-size:11px;font-weight:900;background:#f1f5f9;color:#374151}
-.lb-badge.live{background:#16a34a;color:#fff}
-.lb-total{display:block;font-size:29px;font-weight:950;letter-spacing:-.6px;color:#d97706;margin-top:11px;line-height:1.2}
-.lb-caption{font-size:11px;color:#9299a8;margin-top:5px}
-.lb-prize-actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px}
-.lb-prize-actions button{height:41px;border-radius:999px;font-size:12px;font-weight:900;color:#374151;background:#f1f5f9}
-.lb-prize-actions .rules{background:linear-gradient(110deg,#facc15,#f59e0b);color:#273449}
-.lb-podium{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:7px;padding:5px 1px 0}
-.lb-person{min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center}
-.lb-crown{height:22px;font-size:20px;line-height:22px;margin-bottom:3px}
-.lb-avatar{width:57px;height:57px;border-radius:50%;border:3px solid #60a5fa;background:#dbeafe;color:#2563eb;display:grid;place-items:center;font-size:24px;font-weight:950;overflow:hidden;box-shadow:0 3px 9px #1e40af12}
-.lb-person.first .lb-avatar{width:68px;height:68px;border-color:#f59e0b;background:#fff7ed}
-.lb-person.third .lb-avatar{border-color:#fb923c;background:#ffedd5;color:#c2410c}
-.lb-avatar.house{position:relative}
-.lb-avatar.house:before{content:"";width:27px;height:24px;background:#ef4444;border-radius:4px;position:absolute;top:22px}
-.lb-avatar.house:after{content:"";position:absolute;top:13px;width:22px;height:22px;transform:rotate(45deg);background:#ef4444;border-radius:3px}
-.lb-avatar.house span{position:relative;z-index:2;top:7px;width:19px;height:19px;border-radius:50%;background:#16a34a;color:#fff;font-size:13px;display:grid;place-items:center;border:1px solid #fff}
-.lb-name{font-size:11px;font-weight:950;color:#263244;margin-top:7px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.lb-balance{font-size:12px;font-weight:950;color:#ea580c;margin-top:3px;white-space:nowrap}
-.lb-reward{background:#ffedd5;color:#c2410c;border-radius:999px;padding:4px 10px;font-size:10px;font-weight:950;margin-top:5px}
-.lb-pillar{width:100%;height:64px;margin-top:9px;border-radius:17px 17px 0 0;background:linear-gradient(180deg,#e5e7eb,#9ca3af);display:grid;place-items:center;color:#374151;font-size:29px;font-weight:950}
-.lb-person.first .lb-pillar{height:91px;background:linear-gradient(180deg,#fbbf24,#d97706);color:#fff}
-.lb-person.third .lb-pillar{height:48px;background:linear-gradient(180deg,#fb923c,#ea580c);color:#fff}
-.lb-person.first{transform:translateY(-3px)}
-.lb-support{position:fixed;z-index:20;right:max(calc((100vw - 430px)/2 + 14px),14px);bottom:151px;width:49px;height:49px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:26px}
-.lb-my-rank{position:fixed;z-index:18;left:50%;transform:translateX(-50%);bottom:66px;width:min(calc(100% - 24px),406px);min-height:75px;border-radius:17px;background:#fff;box-shadow:0 4px 18px #1e293b20;padding:10px 14px;display:flex;align-items:center;gap:11px}
-.lb-diamond{width:39px;height:39px;flex:0 0 39px;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;font-size:20px;font-weight:950}
-.lb-my-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.lb-my-label{font-size:11px;color:#9299a8;font-weight:750}.lb-my-amount{font-size:14px;color:#15803d;font-weight:950}.lb-my-reward{font-size:10px;color:#8a94a6}
-.lb-my-rank .lb-support-inline{width:43px;height:43px;border-radius:50%;border:2px solid #e5e7eb;background:#fff;display:grid;place-items:center;font-size:23px}
-.lb-empty-note{font-size:10px;color:#9ca3af;margin-top:10px}
-@media(max-width:360px){.lb-content{padding-left:11px;padding-right:11px}.lb-total{font-size:26px}.lb-name{font-size:10px}.lb-balance{font-size:11px}.lb-avatar{width:51px;height:51px}.lb-person.first .lb-avatar{width:62px;height:62px}}
-
 
 /* Global floating support widget — available on every app page */
 #global-support-widget{position:fixed;z-index:9999;right:max(calc((100vw - 430px)/2 + 14px),14px);bottom:78px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
@@ -259,20 +216,6 @@
 
 
 
-<section class="page" id="leaderboard"><div class="lb-page">
-<header class="lb-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="lb-title">🏆 Invite Contest 🏆</div><div class="lb-subtitle">টপ ইউজারদের র‍্যাংকিং ও প্রাইজ পুল</div></div></header>
-<div class="lb-content">
-<div class="lb-switch"><button id="lb-tab-income" class="active" onclick="switchLeaderboard('income')">👑 টপ ইনকাম</button><button id="lb-tab-ref" onclick="switchLeaderboard('ref')">🏆 টপ রেফার</button></div>
-<div class="lb-prize"><div class="lb-badges"><span class="lb-badge">🎁 Prize pool</span><span class="lb-badge live">• Live ranking</span></div><strong class="lb-total" id="lb-prize-total">৳14,294.40</strong><div class="lb-caption" id="lb-prize-caption">টপ ইউজারদের মোট ব্যালেন্স</div><div class="lb-prize-actions"><button onclick="refreshLeaderboard()">↻ রিফ্রেশ</button><button class="rules" onclick="showLeaderboardRules()">? Rules</button></div></div>
-<div class="lb-podium" id="lb-podium">
-<div class="lb-person second"><div class="lb-crown" style="color:#9ca3af">♛</div><div class="lb-avatar">M</div><div class="lb-name">Md Muktar</div><div class="lb-balance">৳390.80</div><div class="lb-reward">৳50</div><div class="lb-pillar">2</div></div>
-<div class="lb-person first"><div class="lb-crown" style="color:#f59e0b">♛</div><div class="lb-avatar house"><span>৳</span></div><div class="lb-name">Hasan</div><div class="lb-balance">৳1,698.50</div><div class="lb-reward">৳100</div><div class="lb-pillar">1</div></div>
-<div class="lb-person third"><div class="lb-crown" style="color:#d97706">♛</div><div class="lb-avatar">S</div><div class="lb-name">SAJID VAI 友</div><div class="lb-balance">৳262.10</div><div class="lb-reward">৳25</div><div class="lb-pillar">3</div></div>
-</div><div class="lb-empty-note" id="lb-empty-note">ডেমো র‍্যাংকিং — লাইভ ডেটা এখনো সংযুক্ত নয়</div>
-</div>
-
-<div class="lb-my-rank"><div class="lb-diamond">◇</div><div class="lb-my-copy"><span class="lb-my-label">My rank · —</span><strong class="lb-my-amount">৳0.00</strong><span class="lb-my-reward">Reward —</span></div><button class="lb-support-inline" aria-label="Customer support" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')">👩🏻‍💼</button></div>
-</div></section>
 <section class="page" id="refer"><div class="refer-page">
 <header class="refer-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="refer-title">Refer</div><div class="refer-subtitle">Invite friends &amp; earn</div></div><div class="refer-trophy" aria-hidden="true">🏆</div></header>
 <div class="refer-content">
@@ -353,7 +296,6 @@
 <button class="profile-row" onclick="go('wallet')"><span class="menu-icon withdraw"><img src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></span><span class="menu-copy"><strong>Withdraw / Wallet</strong><span>Withdraw money or view balance</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('wallet')"><span class="menu-icon history">◷</span><span class="menu-copy"><strong>Withdraw History</strong><span>All previous requests</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('refer')"><span class="menu-icon refer"><img class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></span><span class="menu-copy"><strong>Refer Friends</strong><span>Earn by referring friends</span></span><span class="menu-arrow">›</span></button>
-<button class="profile-row" onclick="go('leaderboard')"><span class="menu-icon leader"><img class="tile-logo" src="https://i.ibb.co.com/N2q6qyS2/images-3.jpg" alt="Leaderboard logo"></span><span class="menu-copy"><strong>Leaderboard</strong><span>View top users</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon support">♧</span><span class="menu-copy"><strong>Customer Support</strong><span>Get help and contact us</span></span><span class="menu-arrow">›</span></button>
 </div>
 </div>
@@ -394,7 +336,7 @@ function toggleGlobalSupport(force){const root=document.getElementById('global-s
 function openSupportContact(channel){const url=channel==='whatsapp'?WHATSAPP_URL:TELEGRAM_URL;const placeholder=url.includes('XXXXXXXXX')||url.includes('YourSupportUsername');if(placeholder){toast(channel==='whatsapp'?'কোডে WHATSAPP_URL-এ আপনার নম্বর বসান':'কোডে TELEGRAM_URL-এ আপনার ইউজারনেম বসান');return;}window.open(url,'_blank','noopener,noreferrer');}
 document.addEventListener('keydown',function(event){if(event.key==='Escape')toggleGlobalSupport(false);});
 
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','leaderboard'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='leaderboard')renderLeaderboard();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
 let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
 function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='nagad'){label.textContent='Nagad Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to Nagad';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
 function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
@@ -485,23 +427,6 @@ async function playSpin(){
  }
 }
 
-const leaderboardSamples={
- income:[
-  {name:'Md Muktar',value:'৳390.80',reward:'৳50',initial:'M'},
-  {name:'Hasan',value:'৳1,698.50',reward:'৳100',initial:'house'},
-  {name:'SAJID VAI 友',value:'৳262.10',reward:'৳25',initial:'S'}
- ],
- ref:[
-  {name:'Hasan',value:'128 Refers',reward:'৳100',initial:'house'},
-  {name:'Md Muktar',value:'96 Refers',reward:'৳50',initial:'M'},
-  {name:'SAJID VAI 友',value:'64 Refers',reward:'৳25',initial:'S'}
- ]
-};
-let currentLeaderboard='income';
-function renderLeaderboard(){const data=leaderboardSamples[currentLeaderboard];const podium=document.getElementById('lb-podium');if(!podium)return;const order=[data[0],data[1],data[2]];const display=[order[1],order[0],order[2]];const classes=['second','first','third'];const crowns=['#9ca3af','#f59e0b','#d97706'];podium.innerHTML=display.map((u,i)=>'<div class="lb-person '+classes[i]+'"><div class="lb-crown" style="color:'+crowns[i]+'">♛</div><div class="lb-avatar '+(u.initial==='house'?'house':'')+'">'+(u.initial==='house'?'<span>৳</span>':u.initial)+'</div><div class="lb-name">'+u.name+'</div><div class="lb-balance">'+u.value+'</div><div class="lb-reward">'+u.reward+'</div><div class="lb-pillar">'+(i===0?'2':i===1?'1':'3')+'</div></div>').join('');document.getElementById('lb-tab-income').classList.toggle('active',currentLeaderboard==='income');document.getElementById('lb-tab-ref').classList.toggle('active',currentLeaderboard==='ref');document.getElementById('lb-prize-caption').textContent=currentLeaderboard==='income'?'টপ ইউজারদের মোট ব্যালেন্স':'সর্বোচ্চ রেফার করা ইউজারদের তালিকা';document.getElementById('lb-prize-total').textContent=currentLeaderboard==='income'?'৳14,294.40':'1,248 Refers';}
-function switchLeaderboard(type){currentLeaderboard=type;renderLeaderboard();}
-function refreshLeaderboard(){renderLeaderboard();toast('র‍্যাংকিং রিফ্রেশ হয়েছে (ডেমো ডেটা)');}
-function showLeaderboardRules(){toast('প্রথম ৩ জনের জন্য পুরস্কার: ১ম ৳100 · ২য় ৳50 · ৩য় ৳25');}
 function getReferralLink(){const user=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user;const id=user&&user.id?user.id:'guest';const url=new URL(window.location.href);url.searchParams.set('ref',String(id));url.hash='';return url.toString();}
 function initReferralPage(){const el=document.getElementById('refer-link-text');if(el)el.textContent=getReferralLink();}
 async function copyReferralLink(){const link=getReferralLink();try{await navigator.clipboard.writeText(link);toast('রেফারেল লিংক কপি হয়েছে');}catch(e){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('রেফারেল লিংক কপি হয়েছে');}catch(err){toast('লিংক কপি করা যায়নি');}t.remove();}}
