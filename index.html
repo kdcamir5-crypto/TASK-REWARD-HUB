@@ -8,7 +8,7 @@
 <style>
 :root{--blue:#2051d5;--blue2:#2678ee;--purple:#6410dc;--purple2:#4b0bd0;--ink:#14213d;--muted:#8b9ab2;--bg:#f1f3f8;--green:#20ae80}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,"Noto Sans Bengali",Arial,sans-serif;color:var(--ink);background:#e9edf5}button{font:inherit;cursor:pointer;border:0}.app{width:100%;max-width:430px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;box-shadow:0 0 18px #15284a20;padding-bottom:100px;overflow:hidden}.page{display:none;min-height:calc(100vh - 100px)}.page.active{display:block}
-.home-head{height:70px;background:linear-gradient(110deg,#2456db,#1745c4);color:#fff;border-radius:0 0 22px 22px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:0 5px 12px #163c9a35}
+.home-head{height:70px;background:linear-gradient(110deg,#2456db,#1745c4);color:#fff;border-radius:0 0 22px 22px;display:flex;align-items:center;justify-content:center;padding:0 16px;box-shadow:0 5px 12px #163c9a35;position:relative}.home-head .brand{white-space:nowrap}.home-head .round-btn[aria-label="Notifications"]{position:absolute;right:16px}
 .round-btn{height:38px;width:38px;border-radius:50%;background:#ffffff20;border:1px solid #ffffff80;color:#fff;font-size:20px;display:grid;place-items:center}.brand{font-weight:900;font-size:21px;letter-spacing:.2px;display:flex;align-items:center;gap:7px}.brand-mark{font-size:24px}
 .home-content{padding:12px 11px 20px}.hero{height:145px;border-radius:17px;overflow:hidden;position:relative;background:radial-gradient(circle at 82% 40%,#ffdf40 0 7%,transparent 8%),linear-gradient(120deg,#ed2d20,#d80e36 48%,#f7b915);color:#fff;box-shadow:0 4px 10px #d42b3540;padding:12px 13px}
 .hero:before{content:"";position:absolute;width:180px;height:180px;border:15px solid #ffffff20;border-radius:50%;right:-35px;top:-75px}.hero:after{content:"";position:absolute;width:120px;height:120px;border:10px solid #ffffff20;border-radius:50%;left:-50px;bottom:-85px}
@@ -193,7 +193,7 @@
 <body>
 <div class="app">
 <section class="page active" id="home">
-<header class="home-head"><button class="round-btn" aria-label="Menu" onclick="toast('মেনু পরবর্তী ধাপে যুক্ত হবে')">☰</button><div class="brand"><span class="brand-mark">🪙</span>TASK REWARD HUB</div><button class="round-btn" aria-label="Notifications" onclick="toast('এখন কোনো নতুন নোটিফিকেশন নেই')">♧</button></header>
+<header class="home-head"><div class="brand"><span class="brand-mark">🪙</span>TASK REWARD HUB</div><button class="round-btn" aria-label="Notifications" onclick="toast('এখন কোনো নতুন নোটিফিকেশন নেই')">♧</button></header>
 <div class="home-content">
 <div class="hero"><span class="hero-tag">COMPLETE & EARN MORE!</span><div class="hero-stamp">🎉</div><h1>TASK REWARD HUB</h1><h2>Another Level Task Platform</h2><p>✓ Easy Task　 ✓ Instant Earning<br>✓ Daily Bonus　 ✓ 100% Free</p><span class="hero-cta">JOIN NOW ✦</span></div>
 <div class="balance"><div class="balance-label">আপনার ব্যালেন্স</div><div class="balance-amount">৳0.00</div><span class="bonus">♟ রেফার বোনাস ৳0</span><span class="money-art">💰</span><div class="balance-actions"><button class="pill-btn" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　উত্তোলন</button><button class="pill-btn outline" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/jkmqQhgk/images.jpg" alt="Wallet logo">　ওয়ালেট</button></div></div>
