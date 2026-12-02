@@ -21,7 +21,7 @@ export async function listUserTasks(store, uid, now=Date.now()) {
     .map(([id, item]) => ({id, taskId:item.taskId, status:item.status, createdAt:item.createdAt, rejectionReason:item.rejectionReason || ''}));
   const submitted = new Set(submissions.map(item => item.taskId));
   const tasks = Object.entries(taskNode || {})
-    .filter(([, task]) => task && typeof task === 'object' && task.schemaVersion === 2 && Number(task.expiresAtMs) > now && !submitted.has(arguments[0]))
+    .filter(([id, task]) => task && typeof task === 'object' && task.schemaVersion === 2 && Number(task.expiresAtMs) > now && !submitted.has(id))
     .map(([id, task]) => ({id, title:task.title, description:task.description, url:task.url, rewardMinor:task.rewardMinor, reward:task.reward, expiresAtMs:task.expiresAtMs}))
     .sort((a,b) => Number(a.expiresAtMs)-Number(b.expiresAtMs));
   return {ok:true, tasks, submissions};
