@@ -1,6 +1,9 @@
 'use strict';
 
-const admin = require('firebase-admin');
+const path = require('node:path');
+const admin = require(require.resolve('firebase-admin', {
+  paths: [__dirname, path.join(__dirname, '..', 'functions')]
+}));
 const crypto = require('node:crypto');
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '');
