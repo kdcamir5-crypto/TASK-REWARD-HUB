@@ -496,16 +496,31 @@ function renderAccountBalance(value){
  document.querySelectorAll('.wallet-balance strong,.withdraw-balance strong').forEach(el=>el.textContent='৳ '+formatted);
  document.querySelectorAll('.profile-balance strong').forEach(el=>el.textContent=formatted);
 }
+function getIncomingReferralTelegramId(){
+ const params=new URLSearchParams(window.location.search);
+ let ref=params.get('ref')||'';
+ const startParam=window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+ if(!ref&&typeof startParam==='string')ref=startParam.startsWith('ref-')?startParam.slice(4):startParam;
+ return /^\d{5,20}$/.test(ref)?ref:null;
+}
+function renderReferralStats(data){
+ const total=document.getElementById('refer-total'),income=document.getElementById('refer-income');
+ const count=Number(data?.referrals),earned=Number(data?.referralEarnings);
+ if(total)total.textContent=Number.isSafeInteger(count)&&count>=0?String(count):'0';
+ if(income){const amount=Number.isFinite(earned)&&earned>=0?earned:0;income.textContent=(Number.isInteger(amount)?String(amount):amount.toFixed(2))+' Taka';}
+}
 async function restoreTelegramAccount(){
  const tg=window.Telegram&&window.Telegram.WebApp;
  if(!tg||!tg.initData||!tg.initDataUnsafe?.user||!Number.isSafeInteger(tg.initDataUnsafe.user.id))return;
  tg.ready();
  setBalanceStatus('লোড হচ্ছে…');
  try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  const referrerTelegramId=getIncomingReferralTelegramId();
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...(referrerTelegramId?{referrerTelegramId}:{})}),cache:'no-store'});
   const result=await response.json();
   if(!response.ok||!result.ok||typeof result.balance!=='number'||!Number.isFinite(result.balance)||result.balance<0)throw new Error(result.code||'BALANCE_RESTORE_FAILED');
   renderAccountBalance(result.balance);
+  renderReferralStats(result);
   const user=tg.initDataUnsafe.user;
   const idLine=document.querySelector('.vip-id-line span');if(idLine)idLine.textContent='ID: '+user.id;
   const copy=document.querySelector('.vip-copy');if(copy)copy.dataset.telegramId=String(user.id);
