@@ -1,5 +1,5 @@
 /* Dedicated Cloudflare Worker. Secrets belong in Worker settings, never in this file. */
-import { adminDataAction } from './admin-rtdb.mjs';
+import { adminDataAction, listUserTasks, submitUserTask } from './admin-rtdb.mjs';
 export const PROJECT='reward-hub-bd';
 const ORIGIN='https://kdcamir5-crypto.github.io',encoder=new TextEncoder();
 export class AuthError extends Error{constructor(code,status=401){super(code);this.code=code;this.status=status;}}
@@ -436,13 +436,19 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  }
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/tasks/list','/tasks/submit'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
 
+  if(url.pathname==='/tasks/list'||url.pathname==='/tasks/submit'){
+   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const uid=await store.linkedUid(telegram.id);
+   if(url.pathname==='/tasks/list')return reply(await (dependencies.listUserTasks||listUserTasks)(store,uid));
+   return reply(await (dependencies.submitUserTask||submitUserTask)(store,uid,body));
+  }
   if(url.pathname==='/admin/data'){
    const bearer=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
    const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
