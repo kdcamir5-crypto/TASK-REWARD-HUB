@@ -475,7 +475,7 @@ async function playSpin(){
  }
 }
 
-function getReferralLink(){const user=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user;const id=user&&user.id?String(user.id):'';if(!/^\d{5,20}$/.test(id))return '';return 'https://t.me/Taskrewardhub_bot?startapp=ref-'+encodeURIComponent(id);}
+function getReferralLink(){const user=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user;const id=user&&user.id?String(user.id):'';if(!/^\d{5,20}$/.test(id))return '';return 'https://t.me/Taskrewardhub_bot?start=ref-'+encodeURIComponent(id);}
 function initReferralPage(){const el=document.getElementById('refer-link-text');if(el)el.textContent=getReferralLink()||'Telegram Mini App থেকে খুলুন';}
 async function copyReferralLink(){const link=getReferralLink();if(!link){toast('Telegram Mini App থেকে রেফারেল লিংক তৈরি করুন');return;}try{await navigator.clipboard.writeText(link);toast('রেফারেল লিংক কপি হয়েছে');}catch(e){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('রেফারেল লিংক কপি হয়েছে');}catch(err){toast('লিংক কপি করা যায়নি');}t.remove();}}
 function shareReferralLink(){const link=getReferralLink();if(!link){toast('Telegram Mini App থেকে রেফারেল লিংক তৈরি করুন');return;}const message='আমার রেফারেল লিংক দিয়ে TASK REWARD HUB-এ জয়েন করুন।';const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(message);if(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.openTelegramLink){window.Telegram.WebApp.openTelegramLink(share);}else{window.open(share,'_blank','noopener');}}
