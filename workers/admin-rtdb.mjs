@@ -14,6 +14,35 @@ function safeUser(node,id){
   return result;
 }
 
+export async function listUserTasks(store, uid, now=Date.now()) {
+  const [taskNode, submissionNode] = await store.read(['tasks','submissions']);
+  const submissions = Object.entries(submissionNode || {})
+    .filter(([, item]) => item && typeof item === 'object' && item.uid === uid)
+    .map(([id, item]) => ({id, taskId:item.taskId, status:item.status, createdAt:item.createdAt, rejectionReason:item.rejectionReason || ''}));
+  const submitted = new Set(submissions.map(item => item.taskId));
+  const tasks = Object.entries(taskNode || {})
+    .filter(([, task]) => task && typeof task === 'object' && task.schemaVersion === 2 && Number(task.expiresAtMs) > now && !submitted.has(arguments[0]))
+    .map(([id, task]) => ({id, title:task.title, description:task.description, url:task.url, rewardMinor:task.rewardMinor, reward:task.reward, expiresAtMs:task.expiresAtMs}))
+    .sort((a,b) => Number(a.expiresAtMs)-Number(b.expiresAtMs));
+  return {ok:true, tasks, submissions};
+}
+
+export async function submitUserTask(store, uid, body, now=Date.now()) {
+  const taskId = body && typeof body.taskId === 'string' ? body.taskId : '';
+  const proof = body && typeof body.proof === 'string' ? body.proof.trim() : '';
+  if (!validId(taskId) || proof.length < 3 || proof.length > 1500) fail('INVALID_TASK_SUBMISSION');
+  const task = await store.get('tasks/'+taskId);
+  if (!task || task.schemaVersion !== 2) fail('TASK_NOT_FOUND',404);
+  if (!Number.isFinite(Number(task.expiresAtMs)) || Number(task.expiresAtMs) <= now) fail('TASK_EXPIRED',410);
+  if (!Number.isInteger(task.rewardMinor) || task.rewardMinor < 1 || task.rewardMinor > 1000000 || task.reward !== task.rewardMinor/100) fail('TASK_DATA_INVALID',409);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(uid+':'+taskId));
+  const id = Array.from(new Uint8Array(digest).slice(0,16), b=>b.toString(16).padStart(2,'0')).join('');
+  const record = {schemaVersion:2, uid, taskId, taskTitle:String(task.title||''), taskUrl:String(task.url||''), proof, rewardMinor:task.rewardMinor, reward:task.rewardMinor/100, status:'pending', createdAt:now};
+  const tx = await store.transaction('submissions/'+id, current => current === null ? record : undefined);
+  if (!tx.committed) fail('SUBMISSION_ALREADY_EXISTS',409);
+  return {ok:true, id, status:'pending'};
+}
+
 export async function adminDataAction(body, adminUid, store, now=Date.now()) {
   if (!body || typeof body!=='object' || Array.isArray(body)) fail('INVALID_REQUEST');
   const action=body.action;
