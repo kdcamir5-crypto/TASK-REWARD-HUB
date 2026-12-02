@@ -367,7 +367,7 @@ async function loadUserTasks(){
 }
 async function submitUserTaskProof(id,button){
  if(userTaskSubmitBusy)return;
- const tg=window.Telegram&&window.Telegram.WebApp,field=document.querySelector('[data-task-proof="'+CSS.escape(id)+'"]'),proof=field?.value.trim()||'';
+ const tg=window.Telegram&&window.Telegram.WebApp,field=document.querySelector('[data-task-proof="'+id+'"]'),proof=field?.value.trim()||'';
  if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
  if(proof.length<3){toast('কাজের প্রমাণ লিখুন');field?.focus();return;}
  userTaskSubmitBusy=true;if(button){button.disabled=true;button.textContent='জমা হচ্ছে…';}
