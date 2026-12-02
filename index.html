@@ -268,11 +268,9 @@
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">User Task</div><div class="page-sub">জয়েন করুন, বোনাস নিন</div></div></header>
 <div class="user-task-content"><div class="user-task-panel">
 <div class="instruction-icon">☷</div><div class="instruction-title">টাস্ক নির্দেশনা</div>
-<div class="instruction-copy">জয়েন বাটনে চাপুন → লিংকে যান → ৫ সেকেন্ড পর বোনাস গ্রহণ করুন। চ্যানেলে জয়েন না থাকলে বোনাস পাবেন না। একবার কমপ্লিট হলে টাস্কটি আর দেখাবে না।</div>
+<div class="instruction-copy">Admin Panel-এ প্রকাশিত কাজগুলো এখানে দেখাবে। কাজের লিংকে গিয়ে নির্দেশনা অনুসরণ করুন, তারপর proof জমা দিন। Admin যাচাই করে Approve করলে reward আপনার Wallet-এ যোগ হবে।</div>
 <div class="instruction-divider"></div>
-<div class="user-task-card"><div class="user-task-top"><div class="user-task-logo"><img src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo"></div><div class="user-task-name">টেলিগ্রাম চ্যানেল জয়েন</div><div class="user-task-reward">৳ 5.2</div></div><div class="user-task-meta"><span>♟ লিমিট: 300 জন</span><span>কমপ্লিট: 194 জন</span></div><div class="user-task-progress"><span style="width:64.7%"></span></div><button class="user-task-join" onclick="toast('চ্যানেলের লিংক এখনো যুক্ত করা হয়নি')">↗　জয়েন</button></div>
-<div class="user-task-card"><div class="user-task-top"><div class="user-task-logo"><img src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo"></div><div class="user-task-name">টেলিগ্রাম চ্যানেল জয়েন্ট</div><div class="user-task-reward">৳ 5</div></div><div class="user-task-meta"><span>♟ লিমিট: 950 জন</span><span>কমপ্লিট: 191 জন</span></div><div class="user-task-progress"><span style="width:20.1%"></span></div><button class="user-task-join" onclick="toast('চ্যানেলের লিংক এখনো যুক্ত করা হয়নি')">↗　জয়েন</button></div>
-<div class="user-task-card"><div class="user-task-top"><div class="user-task-logo"><img src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo"></div><div class="user-task-name">টেলিগ্রাম চ্যানেল জয়েন।</div><div class="user-task-reward">৳ 5</div></div><div class="user-task-meta"><span>♟ লিমিট: 650 জন</span><span>কমপ্লিট: 185 জন</span></div><div class="user-task-progress"><span style="width:28.5%"></span></div><button class="user-task-join" onclick="toast('চ্যানেলের লিংক এখনো যুক্ত করা হয়নি')">↗　জয়েন</button></div>
+<div id="user-task-list"><p style="text-align:center;padding:22px;color:#718096">কাজের তালিকা লোড হচ্ছে…</p></div>
 </div></div>
 
 </section>
@@ -336,7 +334,57 @@ function toggleGlobalSupport(force){const root=document.getElementById('global-s
 function openSupportContact(channel){const url=channel==='whatsapp'?WHATSAPP_URL:TELEGRAM_URL;const placeholder=url.includes('XXXXXXXXX')||url.includes('YourSupportUsername');if(placeholder){toast(channel==='whatsapp'?'কোডে WHATSAPP_URL-এ আপনার নম্বর বসান':'কোডে TELEGRAM_URL-এ আপনার ইউজারনেম বসান');return;}window.open(url,'_blank','noopener,noreferrer');}
 document.addEventListener('keydown',function(event){if(event.key==='Escape')toggleGlobalSupport(false);});
 
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
+let userTaskLoadBusy=false,userTaskSubmitBusy=false;
+function escapeTaskHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function renderUserTasks(data){
+ const root=document.getElementById('user-task-list');if(!root)return;
+ const submitted=new Map((data.submissions||[]).map(item=>[item.taskId,item]));
+ const tasks=Array.isArray(data.tasks)?data.tasks:[];
+ const taskCards=tasks.map(task=>{
+  const id=escapeTaskHtml(task.id),title=escapeTaskHtml(task.title),description=escapeTaskHtml(task.description),reward=(Number(task.rewardMinor||0)/100).toFixed(2);
+  const url=String(task.url||'');
+  if(!/^https:\/\//i.test(url))return '';
+  return '<article class="user-task-card"><div class="user-task-top"><div class="user-task-logo">📋</div><div class="user-task-name">'+title+'</div><div class="user-task-reward">৳ '+reward+'</div></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;color:#586579;font-size:12px;line-height:1.6;margin:10px 2px">'+description+'</p><button class="user-task-join" type="button" data-task-open="'+escapeTaskHtml(url)+'">↗　কাজটি খুলুন</button><label style="display:block;font-size:12px;font-weight:800;margin:12px 2px 6px" for="task-proof-'+id+'">কাজের প্রমাণ / Proof</label><textarea id="task-proof-'+id+'" data-task-proof="'+id+'" rows="3" maxlength="1500" placeholder="কাজ সম্পন্ন করার প্রমাণ লিখুন বা প্রয়োজনীয় তথ্য দিন" style="width:100%;box-sizing:border-box;border:1px solid #d8e0eb;border-radius:12px;padding:11px;font:inherit;font-size:12px"></textarea><button class="user-task-join" type="button" data-task-submit="'+id+'" style="margin-top:9px;background:#16834b">Proof জমা দিন</button></article>';
+ }).join('');
+ const history=(data.submissions||[]).map(item=>{
+  const status=item.status==='approved'?'অনুমোদিত':item.status==='rejected'?'বাতিল':'যাচাইয়ের অপেক্ষায়';
+  const color=item.status==='approved'?'#16834b':item.status==='rejected'?'#c43d4b':'#b7791f';
+  return '<div class="user-task-card"><strong>'+escapeTaskHtml(item.taskId)+'</strong><p style="margin:8px 0;color:'+color+';font-weight:800">'+status+'</p>'+(item.rejectionReason?'<p>'+escapeTaskHtml(item.rejectionReason)+'</p>':'')+'</div>';
+ }).join('');
+ root.innerHTML=(taskCards||'<div class="empty-state">এখন কোনো নতুন কাজ নেই। পরে আবার দেখুন।</div>')+(history?'<h3 style="margin:20px 2px 10px">আপনার জমা দেওয়া কাজ</h3>'+history:'');
+}
+async function loadUserTasks(){
+ const root=document.getElementById('user-task-list'),tg=window.Telegram&&window.Telegram.WebApp;
+ if(userTaskLoadBusy)return;
+ if(!tg?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে কাজের তালিকা দেখা যাবে।</p>';return;}
+ userTaskLoadBusy=true;if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">কাজের তালিকা লোড হচ্ছে…</p>';
+ try{
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/tasks/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'TASKS_LOAD_FAILED');
+  renderUserTasks(data);
+ }catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">কাজের তালিকা লোড হয়নি। আবার চেষ্টা করুন।</p><button class="user-task-join" type="button" data-task-refresh>আবার চেষ্টা করুন</button>';}
+ finally{userTaskLoadBusy=false;}
+}
+async function submitUserTaskProof(id,button){
+ if(userTaskSubmitBusy)return;
+ const tg=window.Telegram&&window.Telegram.WebApp,field=document.querySelector('[data-task-proof="'+CSS.escape(id)+'"]'),proof=field?.value.trim()||'';
+ if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
+ if(proof.length<3){toast('কাজের প্রমাণ লিখুন');field?.focus();return;}
+ userTaskSubmitBusy=true;if(button){button.disabled=true;button.textContent='জমা হচ্ছে…';}
+ try{
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/tasks/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,taskId:id,proof}),cache:'no-store'});
+  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.code||'TASK_SUBMIT_FAILED');
+  toast('Proof জমা হয়েছে। Admin যাচাইয়ের অপেক্ষায় আছে।');await loadUserTasks();
+ }catch(error){const messages={SUBMISSION_ALREADY_EXISTS:'এই কাজের proof আগেই জমা দিয়েছেন।',TASK_EXPIRED:'এই কাজের সময় শেষ হয়েছে।',TASK_NOT_FOUND:'কাজটি আর পাওয়া যাচ্ছে না.'};toast(messages[error.message]||'Proof জমা দেওয়া যায়নি।');}
+ finally{userTaskSubmitBusy=false;if(button){button.disabled=false;button.textContent='Proof জমা দিন';}}
+}
+document.getElementById('user-task-list')?.addEventListener('click',event=>{
+ const open=event.target.closest('[data-task-open]'),submit=event.target.closest('[data-task-submit]'),refresh=event.target.closest('[data-task-refresh]');
+ if(open){const url=open.dataset.taskOpen;if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener,noreferrer');}
+ if(submit)submitUserTaskProof(submit.dataset.taskSubmit,submit);
+ if(refresh)loadUserTasks();
+});
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='usertask')loadUserTasks();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
 let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
 function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='nagad'){label.textContent='Nagad Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to Nagad';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
 function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
