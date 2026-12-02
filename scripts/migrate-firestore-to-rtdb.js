@@ -40,7 +40,6 @@ const counts = {
   archiveReadbacksVerified: 0,
   operationalCollectionWrites: 0,
   operationalReadbacksVerified: 0,
-  operationalExistingDataPreserved: 0,
   unsafeOperationalPathsSkipped: 0
 };
 
