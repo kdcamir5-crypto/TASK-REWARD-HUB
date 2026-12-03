@@ -146,6 +146,15 @@ export class IdentityStore{
    await this.transaction(lockPath,current=>current?.uid===uid?null:undefined).catch(()=>{});
   }
  }
+ // Readable index of everyone who opened the Mini App: telegramUsers/{10-digit id} -> name, username.
+ async upsertTelegramUser(telegram,uid,now=Date.now()){
+  const name=[telegram.firstName,telegram.lastName].filter(Boolean).join(' ').slice(0,160);
+  const username=telegram.username||'';
+  await this.transaction('telegramUsers/'+telegram.id,current=>{
+   if(current&&current.name===name&&current.username===username&&current.uid===uid)return undefined;
+   return {telegramId:telegram.id,name,username,uid,firstSeenAt:current?.firstSeenAt||now,updatedAt:now};
+  });
+ }
  async createIfAbsent(path,value){
   const result=await this.transaction(path,current=>current===null?value:undefined);
   return result.committed;
@@ -695,6 +704,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
   }
   const account=await (dependencies.ensureTelegramAccount||ensureTelegramAccount)(store,telegram);
   const uid=account.uid;
+  await store.upsertTelegramUser(telegram,uid).catch(e=>console.error('[telegramUsers index failed]',{code:e?.code||'UNKNOWN'}));
   let referralReward=null,pendingReferral=false;
   const pendingStartReferral=await store.get('pendingTelegramReferrals/'+telegram.id);
   if(!account.created){const existingReferral=await store.get('users/'+uid+'/referralJoin');pendingReferral=existingReferral?.status==='pending';}
