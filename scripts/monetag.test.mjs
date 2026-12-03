@@ -10,7 +10,7 @@ function makeStore(seed={}){
  return {data,async get(path){return structuredClone(read(path)??null);},async read(paths){return Promise.all(paths.map(async p=>structuredClone(read(p)??null)));},async transaction(path,mutate){const current=structuredClone(read(path)??null),next=mutate(current);if(next===undefined)return {committed:false,snapshot:current};write(path,next);return {committed:true,snapshot:structuredClone(next)};},async createIfAbsent(path,value){if(read(path)!==undefined&&read(path)!==null)return false;write(path,value);return true;}};
 }
 const secret='test-postback-secret';
-function postback(ymid,extra={}){const url=new URL('https://worker.test/monetag/postback');for(const [k,v] of Object.entries({secret,ymid,event_type:'impression',reward_event_type:'valued',zone_id:'12051888',request_var:'daily_reward',telegram_id:'123456789',...extra}))url.searchParams.set(k,String(v));return url;}
+function postback(ymid,extra={}){const url=new URL('https://worker.test/monetag/postback');for(const [k,v] of Object.entries({secret,ymid,event_type:'impression',reward_event_type:'valued',zone_id:'12051888',request_var:'daily_reward',telegram_id:'123456789',estimated_price:'0.0010000',...extra}))url.searchParams.set(k,String(v));return url;}
 test('Monetag ad sessions require active admin settings and enforce daily limit',async()=>{
  const store=makeStore({users:{u1:{balance:10}},appSettings:{adSettings:{active:false,rewardMinor:100,dailyLimit:1}}});
  await assert.rejects(()=>createMonetagAdSession(store,'u1','123456789',1000),/ADS_DISABLED/);

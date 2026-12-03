@@ -19,7 +19,7 @@ export async function verifyTelegram(raw,botToken,now=Math.floor(Date.now()/1000
  const issued=Number(params.get('auth_date'));if(!Number.isInteger(issued)||issued<=0||issued>now+30||now-issued>600)fail('TELEGRAM_EXPIRED');
  let user;try{user=JSON.parse(params.get('user'));}catch(_){fail('INVALID_TELEGRAM');}
  if(!user||!Number.isSafeInteger(user.id)||user.id<=0||user.is_bot===true)fail('INVALID_TELEGRAM');
- return {id:String(user.id)}; // Usernames, unsafe initData and client-supplied UIDs are never identity proof.
+ return {id:String(user.id),firstName:typeof user.first_name==='string'?user.first_name.trim().slice(0,80):'',lastName:typeof user.last_name==='string'?user.last_name.trim().slice(0,80):'',username:typeof user.username==='string'?user.username.trim().slice(0,64):''}; // Usernames, unsafe initData and client-supplied UIDs are never identity proof.
 }
 let keyCache=null,oauthCache=null,jwkCache=null;
 export function serviceAccount(env){
@@ -109,6 +109,17 @@ export class IdentityStore{
   if(!p)fail('PROFILE_MISSING',409);
   return uid;
  }
+ // A Telegram account that was auto-created on first Mini App open and never used
+ // must not block linking the user's older email account.
+ async releaseEmptyAutoAccount(id,uid){
+  if(uid===id)return;
+  const identity=await this.get('telegramIdentities/'+id);
+  if(!identity||identity.uid===uid)return;
+  if(identity.autoCreated!==true||identity.uid!==id||String(identity.telegramUserId)!==id)return; // a real link: normal conflict check handles it
+  const removed=await this.transaction('users/'+id,current=>current===null||isPristineAutoAccount(current,id)?null:undefined);
+  if(!(removed.committed||removed.snapshot===null))fail('AUTO_ACCOUNT_HAS_ACTIVITY',409);
+  await this.call('telegramIdentities/'+id,'DELETE');
+ }
  async link(uid,id){
   const lockPath='telegramIdentityLocks/'+id;
   const lock=await this.transaction(lockPath,current=>{
@@ -117,6 +128,7 @@ export class IdentityStore{
   });
   if(!lock.committed)fail('IDENTITY_CONFLICT',409);
   try{
+   await this.releaseEmptyAutoAccount(id,uid);
    const [identity,node]=await this.read(['telegramIdentities/'+id,'users/'+uid]);
    const p=node?.profile||node;
    if(!p)fail('PROFILE_MISSING',409);
@@ -128,7 +140,7 @@ export class IdentityStore{
    patch['users/'+uid+'/profile/telegramUserId']=id;
    patch['users/'+uid+'/profile/telegramLinkedAt']=Date.now();
    // Older RTDB layouts may store the profile fields directly under users/{uid}.
-   if(!node?.profile) { delete patch['users/'+uid+'/profile/telegramUserId']; delete patch['users/'+uid+'/profile/telegramLinkedAt']; patch['users/'+uid+'/telegramUserId']=id; patch['users/'+uid+'/telegramLinkedAt']=Date.now(); }
+   if(!node?.profile){delete patch['users/'+uid+'/profile/telegramUserId'];delete patch['users/'+uid+'/profile/telegramLinkedAt'];patch['users/'+uid+'/telegramUserId']=id;patch['users/'+uid+'/telegramLinkedAt']=Date.now();}
    await this.call('','PATCH',patch);
   }finally{
    await this.transaction(lockPath,current=>current?.uid===uid?null:undefined).catch(()=>{});
@@ -137,6 +149,55 @@ export class IdentityStore{
  async createIfAbsent(path,value){
   const result=await this.transaction(path,current=>current===null?value:undefined);
   return result.committed;
+ }
+}
+const validId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(value);
+// True only for an auto-created Telegram account that has never earned, spent or referred anything.
+function isPristineAutoAccount(user,id){
+ if(!user||typeof user!=='object'||Array.isArray(user))return false;
+ const p=user.profile&&typeof user.profile==='object'?user.profile:{};
+ if(p.accountType!=='telegram'||String(user.telegramUserId||'')!==id)return false;
+ if(Number(user.balance)!==0||Number(user.referrals||0)!==0||Number(user.referralEarnings||0)!==0||Number(user.tasks||0)!==0)return false;
+ const used=['spinClaims','adRewards','adStats','taskRewardLedger','paymentReviewLedger','withdrawalRefunds','referralCreditLedger','botMining','unlockedBots','usdBalance'];
+ return !used.some(k=>user[k]!==undefined||p[k]!==undefined);
+}
+export async function ensureTelegramAccount(store,telegram,now=Date.now()){
+ const id=String(telegram?.id||'');
+ if(!/^\d{5,20}$/.test(id))fail('INVALID_TELEGRAM',401);
+ try{return {uid:await store.linkedUid(id),created:false};}
+ catch(error){if(error?.code!=='TELEGRAM_NOT_LINKED')throw error;}
+ const lockPath='telegramIdentityLocks/'+id;
+ const lock=await store.transaction(lockPath,current=>{
+  if(current&&current.expiresAt>now&&current.uid!==id)return undefined;
+  return {uid:id,expiresAt:now+30000};
+ });
+ if(!lock.committed)fail('IDENTITY_CONFLICT',409);
+ try{
+  const identity=await store.get('telegramIdentities/'+id);
+  if(identity)return {uid:await store.linkedUid(id),created:false};
+  let created=false;
+  const existing=await store.get('users/'+id);
+  if(existing){
+   const profile=existing.profile&&typeof existing.profile==='object'?existing.profile:existing;
+   if(String(profile.telegramUserId||'')!==id)fail('TELEGRAM_ID_CONFLICT',409);
+  }else{
+   const name=[telegram.firstName,telegram.lastName].filter(Boolean).join(' ').slice(0,160)||'Telegram User';
+   const user={balance:0,tasks:0,referrals:0,referralEarnings:0,telegramUserId:id,createdAt:now,
+    profile:{telegramUserId:id,name,displayName:name,telegramUsername:telegram.username||'',referrals:0,referralEarnings:0,accountType:'telegram',createdAt:now}};
+   created=await store.createIfAbsent('users/'+id,user);
+   if(!created){
+    const raced=await store.get('users/'+id),profile=raced?.profile||raced;
+    if(!profile||String(profile.telegramUserId||'')!==id)fail('TELEGRAM_ID_CONFLICT',409);
+   }
+  }
+  const identityCreated=await store.createIfAbsent('telegramIdentities/'+id,{uid:id,telegramUserId:id,linkedAt:now,autoCreated:created});
+  if(!identityCreated){
+   const racedIdentity=await store.get('telegramIdentities/'+id);
+   if(racedIdentity?.uid!==id||String(racedIdentity.telegramUserId)!==id)fail('IDENTITY_CONFLICT',409);
+  }
+  return {uid:id,created};
+ }finally{
+  await store.transaction(lockPath,current=>current?.uid===id?null:undefined).catch(()=>{});
  }
 }
 // Server-authoritative daily spin. One claim per Bangladesh calendar day.
@@ -375,11 +436,15 @@ export async function monetagPostback(url,env,store,now=Date.now()){
  const session=await store.get('adSessions/'+ymid);
  if(!session||session.zoneId!==MONETAG_ZONE_ID||session.requestVar!==MONETAG_REQUEST_VAR)fail('AD_SESSION_NOT_FOUND',404);
  if(p.get('telegram_id')&&String(p.get('telegram_id'))!==String(session.telegramId))fail('POSTBACK_IDENTITY_MISMATCH',403);
- if(p.get('event_type')!=='impression'||p.get('reward_event_type')!=='valued'){
-  const counterPath='adDailyLimits/'+session.uid+'/'+session.day;
-  await store.transaction(counterPath,current=>{if(!current)return undefined;const pending={...(current.pending||{})};delete pending[ymid];return {...current,pending,updatedAt:now};});
-  await store.transaction('adSessions/'+ymid,current=>current?{...current,status:'not_rewarded',resolvedAt:now}:undefined);
-  return {ok:true,credited:false,ignored:true};
+ const eventType=p.get('event_type'),rewardEventType=p.get('reward_event_type'),estimatedPriceRaw=p.get('estimated_price');
+ // Monetag documents estimated_price as a decimal USD amount. Fail closed: a missing, malformed, zero or negative price never earns a reward.
+ const estimatedPriceValid=typeof estimatedPriceRaw==='string'&&/^\d+(?:\.\d{1,7})?$/.test(estimatedPriceRaw);
+ const estimatedPriceUsd=estimatedPriceValid?Number(estimatedPriceRaw):0;
+ if(eventType!=='impression'||rewardEventType!=='valued'||!estimatedPriceValid||!Number.isFinite(estimatedPriceUsd)||estimatedPriceUsd<=0){
+  const counterPath2='adDailyLimits/'+session.uid+'/'+session.day;
+  await store.transaction(counterPath2,current=>{if(!current)return undefined;const pending={...(current.pending||{})};delete pending[ymid];return {...current,pending,updatedAt:now};});
+  await store.transaction('adSessions/'+ymid,current=>current?{...current,status:'not_rewarded',estimatedPriceUsd:estimatedPriceValid?estimatedPriceUsd:null,resolvedAt:now}:undefined);
+  return {ok:true,credited:false,ignored:true,reason:'NOT_PAID_OR_ZERO_REVENUE',estimatedPriceUsd:estimatedPriceValid?estimatedPriceUsd:null};
  }
  if(!Number.isFinite(session.createdAt)||now-session.createdAt>48*60*60*1000||session.createdAt>now+60000)fail('AD_SESSION_EXPIRED',410);
  const uid=session.uid,rewardMinor=Number(session.rewardMinor);
@@ -392,27 +457,27 @@ export async function monetagPostback(url,env,store,now=Date.now()){
   if(!Number.isFinite(balance)||balance<0)fail('USER_BALANCE_INVALID',503);
   const stats=current.adStats&&typeof current.adStats==='object'?current.adStats:{};
   const daily=stats[String(session.day)]&&typeof stats[String(session.day)]==='object'?stats[String(session.day)]:{};
-  return {...current,balance:Number(((Math.round(balance*100)+rewardMinor)/100).toFixed(2)),adRewards:{...rewards,[ymid]:{amountMinor:rewardMinor,currency:'BDT',zoneId:MONETAG_ZONE_ID,createdAt:now,day:session.day}},adStats:{...stats,[String(session.day)]:{count:Number(daily.count||0)+1,earnedMinor:Number(daily.earnedMinor||0)+rewardMinor}}};
+  return {...current,balance:Number(((Math.round(balance*100)+rewardMinor)/100).toFixed(2)),adRewards:{...rewards,[ymid]:{amountMinor:rewardMinor,currency:'BDT',zoneId:MONETAG_ZONE_ID,estimatedPriceUsd,createdAt:now,day:session.day}},adStats:{...stats,[String(session.day)]:{count:Number(daily.count||0)+1,earnedMinor:Number(daily.earnedMinor||0)+rewardMinor}}};
  });
  const userAfter=credited.snapshot;
  if(!credited.committed&&!userAfter?.adRewards?.[ymid])fail('AD_REWARD_CONFLICT',503);
  const counterPath='adDailyLimits/'+uid+'/'+session.day;
  const counterTx=await store.transaction(counterPath,current=>{
   if(!current)return undefined;
-  const pending={...(current.pending||{})};
-  const wasPending=Object.prototype.hasOwnProperty.call(pending,ymid);
-  delete pending[ymid];
-  if(!credited.committed)return {...current,pending,updatedAt:now};
-  return {...current,count:Number(current.count||0)+1,pending,updatedAt:now};
+  const pending={...(current.pending||{})};delete pending[ymid];
+  const rewardedSessions={...(current.rewardedSessions||{})};
+  if(rewardedSessions[ymid])return {...current,pending,updatedAt:now};
+  rewardedSessions[ymid]=now;
+  return {...current,count:Number(current.count||0)+1,pending,rewardedSessions,updatedAt:now};
  });
- if(!counterTx.committed&& !counterTx.snapshot)fail('AD_COUNTER_FINALIZE_FAILED',503);
+ if(!counterTx.committed&&!counterTx.snapshot)fail('AD_COUNTER_FINALIZE_FAILED',503);
  const final=await store.transaction('adSessions/'+ymid,current=>{
   if(!current)fail('AD_SESSION_NOT_FOUND',404);
   if(current.status==='credited')return undefined;
   return {...current,status:'credited',creditedAt:now};
  });
  if(!final.committed&&final.snapshot?.status!=='credited')fail('AD_SESSION_FINALIZE_FAILED',503);
- return {ok:true,credited:true,duplicate:!credited.committed,balance:userAfter.balance,rewardMinor};
+ return {ok:true,credited:true,duplicate:!credited.committed,balance:userAfter.balance,rewardMinor,estimatedPriceUsd};
 }
 export async function monetagAdStatus(store,uid,ymid=null,now=Date.now()){
  const settings=await store.get('appSettings/adSettings')||{active:false,rewardMinor:100,dailyLimit:50};
@@ -422,12 +487,132 @@ export async function monetagAdStatus(store,uid,ymid=null,now=Date.now()){
  const earnedMinor=Number(user?.adStats?.[String(day)]?.earnedMinor)||0;return {ok:true,active:settings.active===true,rewardMinor:Number(settings.rewardMinor)||100,dailyLimit:Number(settings.dailyLimit)||50,used:Number(user?.adStats?.[String(day)]?.count)||0,earnedMinor,balance:typeof user?.balance==='number'?user.balance:null,sessionStatus:session?.status||null};
 }
 
+export const JOIN_REFERRAL_BONUS=10;
+export async function applyJoinReferral(store,newUid,newTelegramId,referrerTelegramId,now=Date.now()){
+ if(!validId(newUid)||!/^\d{5,20}$/.test(String(newTelegramId||'')))fail('IDENTITY_CONFLICT',409);
+ const attributionPath='users/'+newUid+'/referralJoin';
+ let attribution=await store.get(attributionPath);
+ if(!attribution){
+  const refTelegramId=typeof referrerTelegramId==='string'?referrerTelegramId.trim():'';
+  if(!/^\d{5,20}$/.test(refTelegramId)||refTelegramId===String(newTelegramId))return {applied:false,reason:refTelegramId===String(newTelegramId)?'SELF_REFERRAL':'NO_REFERRER'};
+  let referrerUid;
+  try{referrerUid=await store.linkedUid(refTelegramId);}catch(_){return {applied:false,reason:'REFERRER_NOT_FOUND'};}
+  if(!validId(referrerUid)||referrerUid===newUid)return {applied:false,reason:'SELF_REFERRAL'};
+  const claim=await store.transaction(attributionPath,current=>current!==null?undefined:{referrerUid,referrerTelegramId:refTelegramId,amount:JOIN_REFERRAL_BONUS,status:'pending',createdAt:now});
+  attribution=claim.snapshot;
+ }
+ if(!attribution||typeof attribution!=='object'||Array.isArray(attribution))return {applied:false,reason:'REFERRAL_ALREADY_SET'};
+ if(attribution.status==='credited')return {applied:false,duplicate:true,credited:true};
+ if(attribution.status!=='pending'||!validId(attribution.referrerUid)||attribution.referrerUid===newUid)return {applied:false,reason:'REFERRAL_NOT_ELIGIBLE'};
+ const referrerUid=attribution.referrerUid,ledgerKey='join_'+newUid;
+ const credit=await store.transaction('users/'+referrerUid,user=>{
+  if(!user||typeof user!=='object'||Array.isArray(user))fail('REFERRER_NOT_FOUND',409);
+  const ledger=user.referralCreditLedger&&typeof user.referralCreditLedger==='object'&&!Array.isArray(user.referralCreditLedger)?user.referralCreditLedger:{};
+  if(ledger[ledgerKey])return undefined;
+  const balance=Number(user.balance);
+  if(!Number.isFinite(balance)||balance<0)fail('REFERRER_BALANCE_INVALID',409);
+  const hasProfile=user.profile&&typeof user.profile==='object'&&!Array.isArray(user.profile);
+  const profile=hasProfile?user.profile:user;
+  const oldEarnings=Number(profile.referralEarnings??profile.referralEarning??user.referralEarnings??user.referralEarning??0);
+  const oldCount=Number(profile.referrals??user.referrals??0);
+  if(!Number.isFinite(oldEarnings)||oldEarnings<0||!Number.isInteger(oldCount)||oldCount<0)fail('REFERRER_STATS_INVALID',409);
+  const nextEarnings=Number((oldEarnings+JOIN_REFERRAL_BONUS).toFixed(2)),nextCount=oldCount+1,nextBalance=Number((balance+JOIN_REFERRAL_BONUS).toFixed(2));
+  const next={...user,balance:nextBalance,referrals:nextCount,referralEarnings:nextEarnings,
+   referralCreditLedger:{...ledger,[ledgerKey]:{type:'join',amount:JOIN_REFERRAL_BONUS,referredUid:newUid,referredTelegramId:String(newTelegramId),creditedAt:now}}};
+  const nextProfile={...profile,referrals:nextCount,referralEarnings:nextEarnings,lastReferralRewardAt:now};
+  if(hasProfile)next.profile=nextProfile;else Object.assign(next,nextProfile,{balance:nextBalance});
+  return next;
+ });
+ if(!credit.committed&&!credit.snapshot?.referralCreditLedger?.[ledgerKey])fail('REFERRAL_CREDIT_FAILED',503);
+ const final=await store.transaction(attributionPath,current=>{
+  if(!current||current.status==='credited')return undefined;
+  if(current.referrerUid!==referrerUid||current.status!=='pending')fail('REFERRAL_FINALIZE_CONFLICT',409);
+  return {...current,status:'credited',amount:JOIN_REFERRAL_BONUS,creditedAt:now};
+ });
+ if(final.snapshot?.status!=='credited')fail('REFERRAL_FINALIZE_FAILED',503);
+ return {applied:credit.committed,duplicate:!credit.committed,credited:true,amount:JOIN_REFERRAL_BONUS};
+}
+export async function readReferralStatus(store,uid){
+ const user=await store.get('users/'+uid);
+ if(!user||typeof user!=='object'||Array.isArray(user))fail('PROFILE_MISSING',409);
+ const profile=user.profile&&typeof user.profile==='object'&&!Array.isArray(user.profile)?user.profile:user;
+ const referrals=Number(profile.referrals??user.referrals??0);
+ const referralEarnings=Number(profile.referralEarnings??profile.referralEarning??user.referralEarnings??user.referralEarning??0);
+ if(!Number.isSafeInteger(referrals)||referrals<0||!Number.isFinite(referralEarnings)||referralEarnings<0)fail('REFERRAL_STATS_INVALID',503);
+ return {referrals,referralEarnings,bonusPerReferral:JOIN_REFERRAL_BONUS};
+}
+export async function handleTelegramStartWebhook(request,env,dependencies={}){
+ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+ const expected=typeof env.BOT_WEBHOOK_SECRET==='string'?env.BOT_WEBHOOK_SECRET:'';
+ const supplied=request.headers.get('X-Telegram-Bot-Api-Secret-Token')||'';
+ if(!expected||supplied!==expected)return json({ok:false,code:'WEBHOOK_UNAUTHORIZED'},401);
+ if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))return json({ok:false,code:'SETUP_REQUIRED'},503);
+ try{
+  const update=await request.json();
+  const message=update?.message,chatId=message?.chat?.id,telegramId=String(message?.from?.id||'');
+  const command=typeof message?.text==='string'?message.text.trim():'';
+  if(message?.chat?.type!=='private'||!chatId||!/^\d{5,20}$/.test(telegramId)||!/^\/start(?:\s|$)/.test(command))return json({ok:true,ignored:true});
+  // Payload: /start 5344235725 or the older /start ref-5344235725 (numeric Telegram ID of the referrer).
+  const payload=command.split(/\s+/,2)[1]||'';
+  const match=/^(?:ref-)?([0-9]{5,20})$/.exec(payload);
+  const fetcher=dependencies.fetcher||fetch,sa=serviceAccount(env);
+  const access=dependencies.accessToken||(()=>oauth(sa,fetcher));
+  const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
+  let referralSaved=false,referralStatus='none';
+  if(match&&match[1]!==telegramId){
+   const referrerTelegramId=match[1];
+   try{
+    await store.linkedUid(referrerTelegramId);
+    let alreadyRegistered=false;
+    try{await store.linkedUid(telegramId);alreadyRegistered=true;}
+    catch(identityError){if(identityError?.code!=='TELEGRAM_NOT_LINKED')throw identityError;}
+    if(alreadyRegistered)throw Object.assign(new Error('ALREADY_REGISTERED'),{code:'ALREADY_REGISTERED'});
+    referralSaved=await store.createIfAbsent('pendingTelegramReferrals/'+telegramId,{telegramId,referrerTelegramId,source:'telegram_start',createdAt:Date.now(),updateId:Number.isSafeInteger(update.update_id)?update.update_id:null});
+    if(!referralSaved){const prior=await store.get('pendingTelegramReferrals/'+telegramId);referralSaved=prior?.referrerTelegramId===referrerTelegramId;}
+    referralStatus=referralSaved?'saved':'already_set';
+   }catch(error){
+    referralStatus=error?.code==='ALREADY_REGISTERED'?'already_registered':'invalid';
+    console.warn('[Referral start not attributed]',{telegramId,code:error?.code||'REFERRER_NOT_FOUND'});
+   }
+  }else if(match&&match[1]===telegramId){referralStatus='self_referral';}
+  const escapeHtml=value=>String(value||'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const firstName=String(message?.from?.first_name||'বন্ধু').trim(),lastName=String(message?.from?.last_name||'').trim();
+  const displayName=escapeHtml([firstName,lastName].filter(Boolean).join(' ').slice(0,80));
+  const ownReferralLink='https://t.me/Taskrewardhub_bot?start=ref-'+encodeURIComponent(telegramId);
+  const appUrl=typeof env.TELEGRAM_WEBAPP_URL==='string'?env.TELEGRAM_WEBAPP_URL.trim():'';
+  let appButton;
+  try{const parsed=new URL(appUrl);if(parsed.protocol==='https:'&&!parsed.username&&!parsed.password)appButton={text:'ইনকাম শুরু করুন',web_app:{url:parsed.href}};}catch(_){}
+  const textMessage=[
+   '<b>স্বাগতম '+displayName+' 🌟</b>','',
+   referralStatus==='already_registered'?'🎉 আপনি আগে থেকেই আমাদের অ্যাকাউন্টে যুক্ত আছেন।'
+    :referralStatus==='saved'||referralStatus==='already_set'?'🎉 আপনার রেফারেল কোড গ্রহণ করা হয়েছে। অ্যাপে প্রবেশ করে অ্যাকাউন্ট তৈরি সম্পন্ন করুন।'
+    :'🎉 আপনাকে স্বাগতম! নিচের বাটনে অ্যাপে প্রবেশ করে আপনার অ্যাকাউন্ট তৈরি সম্পন্ন করুন।',
+   '(আপনার অ্যাকাউন্ট অ্যাপে প্রবেশ ও রেজিস্ট্রেশন সম্পন্ন হলে তৈরি হবে)','',
+   '🚀 নিচের ‘ইনকাম শুরু করুন’ বাটনে ক্লিক করে বিজ্ঞাপন দেখা শুরু করুন।','',
+   'Your Referral Link:','👉 <a href="'+ownReferralLink+'">'+ownReferralLink+'</a>','',
+   '📢 আমাদের অফিসিয়াল পেমেন্ট চ্যানেলে যুক্ত থাকুন।','',
+   '🔥 এখনই শুরু করুন আর আপনার ভালো সময় উপভোগ করুন।'
+  ].join('\n');
+  const inlineKeyboard=[];
+  if(appButton)inlineKeyboard.push([appButton]);
+  inlineKeyboard.push([{text:'Join Our Payment Channel',url:'https://t.me/SkillVerse_BD'}]);
+  const apiResponse=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text:textMessage,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:inlineKeyboard}}),signal:AbortSignal.timeout(15000)});
+  if(!apiResponse.ok)throw new Error('TELEGRAM_SEND_FAILED');
+  const apiData=await apiResponse.json();
+  if(apiData?.ok!==true)throw new Error('TELEGRAM_SEND_FAILED');
+  return json({ok:true,referralSaved,referralStatus,appButton:!!appButton,paymentChannelButton:true});
+ }catch(error){
+  console.error('[Telegram start webhook failed]',{code:error?.code||error?.message||'WEBHOOK_FAILED'});
+  return json({ok:false,code:'WEBHOOK_FAILED'},503);
+ }
+}
 export function createHandler(dependencies={}){return async(request,env)=>{
  const origin=request.headers.get('Origin'),url=new URL(request.url),headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',Vary:'Origin'};
  const allowedOrigins=[ORIGIN,'https://task-reward-hub-admin.pages.dev'];
  if(allowedOrigins.includes(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:7,storage:'rtdb',automaticBalanceRestore:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:13,storage:'rtdb',automaticBalanceRestore:true,automaticTelegramRegistration:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true,referralJoinRewards:true,telegramStartWebhook:true,telegramWebhookConfigured:!!env.BOT_WEBHOOK_SECRET,telegramWebAppConfigured:!!env.TELEGRAM_WEBAPP_URL,taskEndpoints:true});}
+ if(request.method==='POST'&&url.pathname==='/telegram/webhook')return handleTelegramStartWebhook(request,env,dependencies);
  if(request.method==='GET'&&url.pathname==='/monetag/postback'){
   const p=url.searchParams;
   const suppliedSecret=p.get('secret')||'',configuredSecret=env.MONETAG_POSTBACK_SECRET||'';const diagnostic={ymid:p.get('ymid')||'',zoneId:p.get('zone_id')||'',eventType:p.get('event_type')||'',rewardEventType:p.get('reward_event_type')||'',requestVar:p.get('request_var')||'',hasSecret:!!suppliedSecret,secretMatches:!!configuredSecret&&suppliedSecret===configuredSecret,hasTelegramId:!!p.get('telegram_id')};
@@ -436,13 +621,18 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  }
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/tasks/list','/tasks/submit'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/referral/status','/tasks/list','/tasks/submit'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
 
+  if(url.pathname==='/referral/status'){
+   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const uid=await store.linkedUid(telegram.id);
+   return reply({ok:true,...(await (dependencies.readReferralStatus||readReferralStatus)(store,uid))});
+  }
   if(url.pathname==='/tasks/list'||url.pathname==='/tasks/submit'){
    const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
    const uid=await store.linkedUid(telegram.id);
@@ -503,9 +693,23 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    if(now-claims.auth_time>600)fail('RECENT_LOGIN_REQUIRED',401);
    await store.link(claims.sub,telegram.id);return reply({ok:true,linked:true});
   }
-  const uid=await store.linkedUid(telegram.id);
+  const account=await (dependencies.ensureTelegramAccount||ensureTelegramAccount)(store,telegram);
+  const uid=account.uid;
+  let referralReward=null,pendingReferral=false;
+  const pendingStartReferral=await store.get('pendingTelegramReferrals/'+telegram.id);
+  if(!account.created){const existingReferral=await store.get('users/'+uid+'/referralJoin');pendingReferral=existingReferral?.status==='pending';}
+  if(account.created||pendingReferral||pendingStartReferral){
+   try{
+    const referrerTelegramId=typeof body.referrerTelegramId==='string'?body.referrerTelegramId:String(pendingStartReferral?.referrerTelegramId||'');
+    referralReward=await (dependencies.applyJoinReferral||applyJoinReferral)(store,uid,telegram.id,referrerTelegramId);
+    if(referralReward?.credited===true&&pendingStartReferral){
+     await store.transaction('pendingTelegramReferrals/'+telegram.id,current=>current?.referrerTelegramId===pendingStartReferral.referrerTelegramId?null:undefined);
+    }
+   }catch(referralError){console.error('[Referral join reward pending]',{code:referralError?.code||'REFERRAL_FAILED',telegramId:telegram.id});}
+  }
   const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
-  return reply({ok:true,balance});
+  const referral=await (dependencies.readReferralStatus||readReferralStatus)(store,uid);
+  return reply({ok:true,balance,...referral,referralReward});
  }catch(e){const responseData={ok:false,code:e?.code||(e instanceof AuthError?'SERVER_UNAVAILABLE':'SERVER_UNAVAILABLE')};if(e?.code==='WITHDRAWAL_CHECKING'){responseData.diagnosticCode=e.diagnosticCode||null;responseData.lastErrorHttpStatus=e.lastErrorHttpStatus||null;responseData.lastErrorDetail=String(e.lastErrorDetail||'').slice(0,500);}return reply(responseData,Number.isInteger(e?.status)?e.status:(e instanceof AuthError?e.status:503));}
 };}
 export default {fetch:createHandler()};
