@@ -548,8 +548,63 @@ export async function readReferralStatus(store,uid){
  const referrals=Number(profile.referrals??user.referrals??0);
  const referralEarnings=Number(profile.referralEarnings??profile.referralEarning??user.referralEarnings??user.referralEarning??0);
  if(!Number.isSafeInteger(referrals)||referrals<0||!Number.isFinite(referralEarnings)||referralEarnings<0)fail('REFERRAL_STATS_INVALID',503);
- return {referrals,referralEarnings,bonusPerReferral:JOIN_REFERRAL_BONUS};
+ const created=Number(user.createdAt)||Date.parse(profile.createdAt||'')||Number(profile.createdAt)||null;
+ return {referrals,referralEarnings,bonusPerReferral:JOIN_REFERRAL_BONUS,memberSince:Number.isFinite(created)?created:null,customName:typeof profile.customName==='string'?profile.customName.slice(0,40):''};
 }
+const finiteNum=value=>Number.isFinite(Number(value))?Number(value):0;
+function plainObject(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}
+// Taka earned on one Dhaka calendar day from ads, daily spin, approved tasks and referral bonuses.
+export function earningsForDay(user,day){
+ let taka=0;
+ taka+=finiteNum(plainObject(plainObject(user.adStats)[String(day)]).earnedMinor)/100;
+ taka+=finiteNum(plainObject(plainObject(user.spinClaims)[String(day)]).amount);
+ for(const entry of Object.values(plainObject(user.taskRewardLedger)))if(dhakaDay(finiteNum(plainObject(entry).creditedAt))===day)taka+=finiteNum(plainObject(entry).amount);
+ for(const entry of Object.values(plainObject(user.referralCreditLedger)))if(dhakaDay(finiteNum(plainObject(entry).creditedAt))===day)taka+=finiteNum(plainObject(entry).amount);
+ return Number(taka.toFixed(2));
+}
+const maskAccount=value=>{const n=String(value||'');return n.length>=7?n.slice(0,3)+'****'+n.slice(-3):'';};
+export async function listWithdrawalHistory(store,uid){
+ let node;
+ try{node=await store.query('withdrawals',{orderBy:'"uid"',equalTo:JSON.stringify(uid),limitToLast:'50'});}
+ catch(_){node=await store.query('withdrawals',{orderBy:'"$key"',limitToLast:'500'});}
+ return Object.entries(plainObject(node))
+  .filter(([,d])=>d&&typeof d==='object'&&d.uid===uid)
+  .map(([id,d])=>({id,status:['reviewing_rejected','processing'].includes(d.status)?'pending':String(d.status||'pending'),method:d.method==='nagad'?'nagad':'bkash',account:maskAccount(d.accountNumber),debitAmount:finiteNum(d.debitAmount),payoutAmount:finiteNum(d.payoutAmount),createdAt:finiteNum(d.createdAt),reference:d.status==='paid'&&typeof d.payoutReference==='string'?d.payoutReference.slice(0,100):'',reason:d.status==='rejected'&&typeof d.rejectionReason==='string'?d.rejectionReason.slice(0,200):''}))
+  .sort((a,b)=>b.createdAt-a.createdAt).slice(0,20);
+}
+export async function walletOverview(store,uid,now=Date.now()){
+ const user=await store.get('users/'+uid);
+ if(!user||typeof user!=='object'||Array.isArray(user))fail('PROFILE_MISSING',409);
+ const balance=Number(user.balance);
+ if(!Number.isFinite(balance)||balance<0)fail('BALANCE_NOT_FOUND',404);
+ const referral=await readReferralStatus(store,uid),day=dhakaDay(now);
+ let withdrawals=[];
+ try{withdrawals=await listWithdrawalHistory(store,uid);}catch(_){withdrawals=[];}
+ return {ok:true,balance,...referral,today:earningsForDay(user,day),yesterday:earningsForDay(user,day-1),withdrawals};
+}
+export async function setCustomName(store,uid,raw){
+ const name=typeof raw==='string'?raw.replace(/\s+/g,' ').trim():'';
+ if(name.length<2||name.length>40||/[<>]/.test(name))fail('INVALID_NAME',400);
+ const tx=await store.transaction('users/'+uid,user=>{
+  if(!user||typeof user!=='object'||Array.isArray(user))fail('PROFILE_MISSING',409);
+  if(user.profile&&typeof user.profile==='object'&&!Array.isArray(user.profile))return {...user,profile:{...user.profile,customName:name,displayName:name,updatedAt:Date.now()}};
+  return {...user,customName:name,displayName:name,updatedAt:Date.now()};
+ });
+ if(!tx.snapshot)fail('PROFILE_MISSING',409);
+ return {ok:true,name};
+}
+// Public, admin-editable settings in Firebase at appSettings/publicConfig (links and a notice for the bell).
+export async function readPublicConfig(store){
+ let raw=null;
+ try{raw=await store.get('appSettings/publicConfig');}catch(_){return {};}
+ const c=plainObject(raw),out={};
+ const text=(v,max)=>typeof v==='string'&&v.trim()?v.trim().slice(0,max):'';
+ const link=v=>{try{const u=new URL(String(v||''));return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=500?u.href:'';}catch(_){return '';}};
+ if(text(c.notice,300)){out.notice=text(c.notice,300);out.noticeTitle=text(c.noticeTitle,60);}
+ for(const key of ['facebookUrl','telegramUrl','whatsappUrl']){const href=link(c[key]);if(href)out[key]=href;}
+ return out;
+}
+
 export async function handleTelegramStartWebhook(request,env,dependencies={}){
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const expected=typeof env.BOT_WEBHOOK_SECRET==='string'?env.BOT_WEBHOOK_SECRET:'';
@@ -620,7 +675,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  const allowedOrigins=[ORIGIN,'https://task-reward-hub-admin.pages.dev'];
  if(allowedOrigins.includes(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:13,storage:'rtdb',automaticBalanceRestore:true,automaticTelegramRegistration:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true,referralJoinRewards:true,telegramStartWebhook:true,telegramWebhookConfigured:!!env.BOT_WEBHOOK_SECRET,telegramWebAppConfigured:!!env.TELEGRAM_WEBAPP_URL,taskEndpoints:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:14,storage:'rtdb',automaticBalanceRestore:true,automaticTelegramRegistration:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true,referralJoinRewards:true,telegramStartWebhook:true,telegramWebhookConfigured:!!env.BOT_WEBHOOK_SECRET,telegramWebAppConfigured:!!env.TELEGRAM_WEBAPP_URL,taskEndpoints:true,walletOverview:true,profileName:true,publicConfig:true});}
  if(request.method==='POST'&&url.pathname==='/telegram/webhook')return handleTelegramStartWebhook(request,env,dependencies);
  if(request.method==='GET'&&url.pathname==='/monetag/postback'){
   const p=url.searchParams;
@@ -630,13 +685,19 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  }
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/referral/status','/tasks/list','/tasks/submit'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/referral/status','/wallet/overview','/profile/name','/tasks/list','/tasks/submit'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
   const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
 
+  if(url.pathname==='/wallet/overview'||url.pathname==='/profile/name'){
+   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const uid=await store.linkedUid(telegram.id);
+   if(url.pathname==='/profile/name')return reply(await setCustomName(store,uid,body.name));
+   return reply(await walletOverview(store,uid));
+  }
   if(url.pathname==='/referral/status'){
    const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
    const uid=await store.linkedUid(telegram.id);
@@ -719,7 +780,8 @@ export function createHandler(dependencies={}){return async(request,env)=>{
   }
   const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
   const referral=await (dependencies.readReferralStatus||readReferralStatus)(store,uid);
-  return reply({ok:true,balance,...referral,referralReward});
+  const config=await readPublicConfig(store);
+  return reply({ok:true,balance,...referral,referralReward,config});
  }catch(e){const responseData={ok:false,code:e?.code||(e instanceof AuthError?'SERVER_UNAVAILABLE':'SERVER_UNAVAILABLE')};if(e?.code==='WITHDRAWAL_CHECKING'){responseData.diagnosticCode=e.diagnosticCode||null;responseData.lastErrorHttpStatus=e.lastErrorHttpStatus||null;responseData.lastErrorDetail=String(e.lastErrorDetail||'').slice(0,500);}return reply(responseData,Number.isInteger(e?.status)?e.status:(e instanceof AuthError?e.status:503));}
 };}
 export default {fetch:createHandler()};

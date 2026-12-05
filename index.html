@@ -188,16 +188,19 @@
 .tile-logo{width:100%;height:100%;object-fit:contain;display:block;border-radius:inherit}.earning-logo{width:100%;height:100%;object-fit:contain;display:block;border-radius:inherit}
 /* Dark VIP profile header */
 .profile-head{height:auto;background:#f3f5f8;border-radius:0;padding:15px 14px 16px;color:#fff;box-shadow:none;text-align:left}.profile-head .back{top:14px;background:#131726;border-color:#344055;color:#fff}.profile-title{color:#172033;text-align:center;font-size:20px;padding:2px 0 14px}.vip-profile-card{width:100%;min-height:116px;border-radius:20px;border:1px solid #354158;background:#131726;display:flex;align-items:center;gap:14px;padding:16px 13px;box-shadow:0 8px 18px #13172622}.vip-avatar-ring{width:78px;height:78px;flex:0 0 78px;border-radius:50%;padding:3px;background:linear-gradient(145deg,#83baff,#d5a64a,#647bff);box-shadow:0 0 12px #77a9ff55,0 0 15px #d5a64a30}.vip-avatar{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#26334c,#111827);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e9c46a;font-weight:950}.vip-avatar span{font-size:30px;line-height:1}.vip-avatar small{font-size:8px;letter-spacing:1px;margin-top:3px}.vip-user-info{min-width:0;flex:1}.vip-name-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vip-name-line strong{font-size:19px;letter-spacing:.7px;color:#fff;font-weight:900}.vip-badge{background:#49351c;border:1px solid #9d793e;border-radius:20px;padding:3px 9px;color:#e6bd65;font-size:11px;font-weight:850}.vip-id-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;color:#aeb9cb;font-size:11px}.vip-copy{background:#ffffff08;border:1px solid #55708f;border-radius:9px;padding:4px 8px;color:#9ec9ff;font-size:11px}.vip-member{font-size:10px;color:#8491a5;margin-top:7px}@media(max-width:360px){.vip-profile-card{gap:10px;padding:13px 10px}.vip-avatar-ring{width:68px;height:68px;flex-basis:68px}.vip-name-line strong{font-size:17px}}
+
+.modal-back{position:fixed;inset:0;background:#0b1220aa;display:none;align-items:center;justify-content:center;z-index:9998;padding:20px}.modal-back.show{display:flex}.modal-box{background:#fff;border-radius:20px;padding:20px 18px;width:100%;max-width:340px;box-shadow:0 12px 40px #0006}.modal-box h3{margin:0 0 6px;font-size:17px;color:#172033}.modal-box p{margin:0 0 12px;font-size:13px;color:#586579;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.modal-box input{width:100%;box-sizing:border-box;border:1px solid #d8e0eb;border-radius:12px;padding:12px;font:inherit;font-size:14px}.modal-actions{display:flex;gap:10px;margin-top:14px}.modal-actions button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:#e8edf5;color:#172033}.modal-actions button.primary{background:#1d4ecb;color:#fff}.modal-actions button:disabled{opacity:.6}
+.history-row{background:#fff;border:1.2px solid #e1e8f2;border-radius:16px;padding:12px;margin-bottom:11px}.history-row .h-top{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;color:#172033}.history-row .h-sub{font-size:12px;color:#718096;margin-top:5px;line-height:1.5;overflow-wrap:anywhere}.history-row .h-status{font-size:12px;font-weight:800;margin-top:6px}
 </style>
 </head>
 <body>
 <div class="app">
 <section class="page active" id="home">
-<header class="home-head"><div class="brand"><span class="brand-mark">🪙</span>TASK REWARD HUB</div><button class="round-btn" aria-label="Notifications" onclick="toast('এখন কোনো নতুন নোটিফিকেশন নেই')">♧</button></header>
+<header class="home-head"><div class="brand"><span class="brand-mark">🪙</span>TASK REWARD HUB</div><button class="round-btn" aria-label="Notifications" onclick="showNotice()">♧</button></header>
 <div class="home-content">
 <div class="hero"><span class="hero-tag">COMPLETE & EARN MORE!</span><div class="hero-stamp">🎉</div><h1>TASK REWARD HUB</h1><h2>Another Level Task Platform</h2><p>✓ Easy Task　 ✓ Instant Earning<br>✓ Daily Bonus　 ✓ 100% Free</p><button type="button" class="hero-cta" onclick="go('microjob')">JOIN NOW ✦</button></div>
-<div class="balance"><div class="balance-label">আপনার ব্যালেন্স</div><div class="balance-amount">৳0.00</div><span class="bonus">♟ রেফার বোনাস ৳0</span><span class="money-art">💰</span><div class="balance-actions"><button class="pill-btn" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　উত্তোলন</button><button class="pill-btn outline" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/jkmqQhgk/images.jpg" alt="Wallet logo">　ওয়ালেট</button></div></div>
-<div class="section-card"><div class="section-title">All Groups</div><div class="group-grid"><a class="group-item telegram" href="https://t.me/SkillVerse_BD" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo"></span>Telegram</a><a class="group-item support" href="https://t.me/Kdcariyan1" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon support-logo"><img src="https://i.ibb.co.com/B2KhW5nR/images-2.jpg" alt="Customer Support logo"></span>Support</a><div class="group-item facebook" onclick="toast('সতর্কতা: Facebook লিংক শীঘ্রই যুক্ত হবে')"><span class="g-icon"><img src="https://i.ibb.co.com/7JrFbKk9/images-1.jpg" alt="Facebook logo"></span>Facebook</div><a class="group-item youtube" href="https://youtube.com/@ariyantv4207?si=ZBWLqylH8T1yxfZ7" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img src="https://i.ibb.co.com/LzPTVzJh/Gemini-Generated-Image-djkgqxdjkgqxdjkg-1.jpg" alt="YouTube logo"></span>YouTube</a></div></div>
+<div class="balance"><div class="balance-label">আপনার ব্যালেন্স</div><div class="balance-amount">৳0.00</div><span class="bonus" id="home-bonus">♟ রেফার বোনাস ৳0</span><span class="money-art">💰</span><div class="balance-actions"><button class="pill-btn" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　উত্তোলন</button><button class="pill-btn outline" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/jkmqQhgk/images.jpg" alt="Wallet logo">　ওয়ালেট</button></div></div>
+<div class="section-card"><div class="section-title">All Groups</div><div class="group-grid"><a class="group-item telegram" href="https://t.me/SkillVerse_BD" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo"></span>Telegram</a><a class="group-item support" href="https://t.me/Kdcariyan1" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon support-logo"><img src="https://i.ibb.co.com/B2KhW5nR/images-2.jpg" alt="Customer Support logo"></span>Support</a><div class="group-item facebook" id="facebook-tile" style="display:none" onclick="openFacebook()"><span class="g-icon"><img src="https://i.ibb.co.com/7JrFbKk9/images-1.jpg" alt="Facebook logo"></span>Facebook</div><a class="group-item youtube" href="https://youtube.com/@ariyantv4207?si=ZBWLqylH8T1yxfZ7" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img src="https://i.ibb.co.com/LzPTVzJh/Gemini-Generated-Image-djkgqxdjkgqxdjkg-1.jpg" alt="YouTube logo"></span>YouTube</a></div></div>
 <div class="section-card"><div class="section-title">Our Projects</div><div class="project-grid"><div class="project" role="button" tabindex="0" onclick="go('microjob')" onkeydown="if(event.key==='Enter'||event.key===' ')go('microjob')"><div class="project-icon"><img src="https://i.ibb.co.com/7JJGhWm3/images-1.png" alt="Task logo"></div>Task</div><div class="project user-task-project" role="button" tabindex="0" onclick="go('usertask')" onkeydown="if(event.key==='Enter'||event.key===' ')go('usertask')"><div class="project-icon"><img src="https://i.ibb.co.com/XkNvN5Vj/Gemini-Generated-Image-djkgqxdjkgqxdjkg-3.jpg" alt="User Task logo"></div>User Task</div></div></div>
 </div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
@@ -207,22 +210,26 @@
 <div id="ad-list"></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
 <section class="page" id="wallet">
-<header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Wallet</div><div class="page-sub">Your balance & earnings</div></div><button class="round-btn" style="position:absolute;right:17px" onclick="toast('Wallet History এখনো সংযুক্ত হয়নি')">◷</button></header>
-<div class="wallet-content"><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="go('withdraw')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　Withdraw</button><button onclick="toast('Wallet History এখনো সংযুক্ত হয়নি')">◴　History</button></div></div>
+<header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Wallet</div><div class="page-sub">Your balance & earnings</div></div><button class="round-btn" style="position:absolute;right:17px" onclick="go('history')">◷</button></header>
+<div class="wallet-content"><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="go('withdraw')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　Withdraw</button><button onclick="go('history')">◴　History</button></div></div>
 <div class="wallet-tools"><div class="tool" onclick="go('withdraw')"><div class="tool-icon"><img src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="go('spin')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="go('refer')"><div class="tool-icon"><img class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></div><b>Refer</b><small>Earn bonus</small></div></div>
-<div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="toast('সব লেনদেনের তালিকা এখনো চালু হয়নি');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Refer Salary</span><strong>রেফারেল আয় এখনো চালু হয়নি</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Salary System</span><strong>রেফারেল সিস্টেম এখনো চালু হয়নি</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Today's Earnings</span><strong>আজকের আয়ের হিসাব সংযুক্ত হয়নি</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Yesterday's Earnings</span><strong>গতকালের আয়ের হিসাব সংযুক্ত হয়নি</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
+<div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="go('history');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Refer Salary</span><strong id="wallet-ref-income">৳0.00</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Referrals</span><strong id="wallet-ref-count">0 জন</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Today's Earnings</span><strong id="wallet-today">৳0.00</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Yesterday's Earnings</span><strong id="wallet-yesterday">৳0.00</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
 
 
 
 
+<section class="page" id="history">
+<header class="page-head"><button class="back" onclick="go('wallet')">‹</button><div><div class="page-heading">History</div><div class="page-sub">উত্তোলনের ইতিহাস</div></div></header>
+<div class="user-task-content"><div class="user-task-panel"><div id="history-list"><p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p></div></div></div>
+</section>
 <section class="page" id="refer"><div class="refer-page">
 <header class="refer-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="refer-title">Refer</div><div class="refer-subtitle">Invite friends &amp; earn</div></div><div class="refer-trophy" aria-hidden="true">🏆</div></header>
 <div class="refer-content">
-<div class="refer-hero"><div class="refer-app-icon"><div class="refer-app-house"></div><span class="refer-money">৳</span></div><small>Per referral</small><strong>10 Taka</strong></div>
+<div class="refer-hero"><div class="refer-app-icon"><div class="refer-app-house"></div><span class="refer-money">৳</span></div><small>Per referral</small><strong id="refer-bonus-hero">10 Taka</strong></div>
 <div class="refer-stats"><div class="refer-stat"><small>TOTAL REFERRAL</small><strong id="refer-total">0</strong></div><div class="refer-stat"><small>REFER INCOME</small><strong class="refer-income" id="refer-income">0 Taka</strong></div></div>
 <div class="refer-card"><div class="refer-card-title">Your Referral Link</div><div class="refer-linkbox"><span class="refer-linktext" id="refer-link-text">Loading referral link...</span><button class="refer-copy" onclick="copyReferralLink()">▢ Copy</button></div><button class="refer-share" onclick="shareReferralLink()">♧ <span>শেয়ার করুন</span></button></div>
-<div class="refer-card"><div class="refer-card-title">কীভাবে কাজ করে</div><div class="refer-steps"><div class="refer-step"><span class="refer-step-num">1</span><span>আপনার রেফারেল লিংক বন্ধুদের শেয়ার করুন।</span></div><div class="refer-step"><span class="refer-step-num">2</span><span>বন্ধু আপনার লিংক দিয়ে অ্যাপে জয়েন করবে।</span></div><div class="refer-step"><span class="refer-step-num">3</span><span>বন্ধু আপনার লিংক দিয়ে অ্যাপে জয়েন করলে আপনি <strong>10 Taka</strong> বোনাস পাবেন।</span></div></div></div>
+<div class="refer-card"><div class="refer-card-title">কীভাবে কাজ করে</div><div class="refer-steps"><div class="refer-step"><span class="refer-step-num">1</span><span>আপনার রেফারেল লিংক বন্ধুদের শেয়ার করুন।</span></div><div class="refer-step"><span class="refer-step-num">2</span><span>বন্ধু আপনার লিংক দিয়ে অ্যাপে জয়েন করবে।</span></div><div class="refer-step"><span class="refer-step-num">3</span><span>বন্ধু আপনার লিংক দিয়ে অ্যাপে জয়েন করলে আপনি <strong id="refer-bonus-step">10 Taka</strong> বোনাস পাবেন।</span></div></div></div>
 </div></div></section>
 <section class="page" id="spin"><div class="spin-page">
 <header class="spin-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="spin-title">Spin</div><div class="spin-subtitle">ঘুরিয়ে টাকা ইনকাম করুন</div></div><div class="spin-logo">🎯</div></header>
@@ -231,11 +238,11 @@
 <div class="spin-winner"><span class="spin-winner-badge" id="spin-winner-initial">N</span><span id="spin-winner-text">আজকের স্পিনের ফলাফল এখানে দেখানো হবে</span></div>
 <div class="spin-wheel-area"><div class="spin-wheel-wrap"><div class="spin-pointer"></div><div class="spin-wheel" id="spin-wheel"><span class="spin-wheel-label">0.1</span><span class="spin-wheel-label">0.2</span><span class="spin-wheel-label">0.5</span><span class="spin-wheel-label">0.7</span><span class="spin-wheel-label">1</span><span class="spin-wheel-label">0.8</span><span class="spin-wheel-label">0</span><span class="spin-wheel-label">5</span></div><button class="spin-center" id="spin-center" onclick="playSpin()">SPIN</button></div></div>
 <button class="spin-now" id="spin-now" onclick="playSpin()">SPIN NOW</button>
-<div class="spin-rules"><div class="spin-rules-title"><span class="spin-info">i</span>Spin Rules</div><ul><li>You get 1 free spin every 24 hours. After you spin, a 24-hour timer starts, and when it ends you get your next free spin. Winning amount is added to your balance instantly.</li><li>Invite a friend with your referral link — that counts as 1 referral.</li><li>Invite a friend with your referral link — when they...</li></ul></div>
+<div class="spin-rules"><div class="spin-rules-title"><span class="spin-info">i</span>Spin Rules</div><ul><li>প্রতিদিন ১টি ফ্রি স্পিন পাবেন। বাংলাদেশ সময় রাত ১২টায় নতুন দিন শুরু হয় এবং তখন আবার স্পিন করতে পারবেন।</li><li>স্পিনে জেতা টাকা সঙ্গে সঙ্গে আপনার ব্যালেন্সে যোগ হয়।</li><li>ফলাফল সার্ভার ঠিক করে, তাই একই দিনে একাধিকবার স্পিন করা যায় না।</li></ul></div>
 </div></div></section>
 <section class="page" id="withdraw">
 <div class="withdraw-page">
-<header class="withdraw-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="withdraw-heading">Withdraw</div><div class="withdraw-sub">Cash out to bKash</div></div><div class="withdraw-brand" aria-hidden="true">৳</div></header>
+<header class="withdraw-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="withdraw-heading">Withdraw</div><div class="withdraw-sub">Cash out to bKash / Nagad</div></div><div class="withdraw-brand" aria-hidden="true">৳</div></header>
 <div class="withdraw-content">
 <div class="withdraw-balance"><small>Account Balance</small><strong>৳ 0.00</strong></div>
 <div class="withdraw-section-title">Payment Method</div>
@@ -257,7 +264,6 @@
 </div>
 <div class="withdraw-help">Select a withdraw package</div>
 <button class="withdraw-submit" type="button" onclick="submitWithdrawRequest()">Withdraw Now</button>
-<div class="withdraw-build">Build 07-Nov-12:55</div>
 </div>
 </div>
 
@@ -276,25 +282,19 @@
 </section>
 <section class="page" id="microjob">
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Micro Job</div><div class="page-sub">কাজ Done করে আয় করুন</div></div></header>
-<div class="micro-content">
-<div class="job-card"><div class="job-app-icon">💎</div><div class="job-info"><strong>Gemgali অ্যাপ ডাউনলোড করে ইনস্টল করুন</strong><span>25 / 50 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">15 Taka</button></div>
-<div class="job-card"><div class="job-app-icon">🚁</div><div class="job-info"><strong>হেলিকপ্টার গেমটি ডাউনলোড করে খেলুন</strong><span>63 / 300 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">10 Taka</button></div>
-<div class="job-card"><div class="job-app-icon">🟣</div><div class="job-info"><strong>Loop Pop অ্যাপ ডাউনলোড করে ওপেন করুন</strong><span>18 / 100 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">12 Taka</button></div>
-<div class="job-card"><div class="job-app-icon">📱</div><div class="job-info"><strong>অ্যাপস ডাউনলোড করে অ্যাকাউন্ট তৈরি করুন</strong><span>42 / 150 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">8 Taka</button></div>
-<div class="job-card"><div class="job-app-icon">🎮</div><div class="job-info"><strong>নতুন গেম ইনস্টল করে নির্দিষ্ট লেভেল সম্পন্ন করুন</strong><span>9 / 80 জন Done</span></div><button class="job-reward" onclick="toast('এই কাজের বিস্তারিত পরবর্তী ধাপে যুক্ত হবে')">20 Taka</button></div>
-</div>
+<div class="micro-content"><div id="micro-task-list"><p style="text-align:center;padding:22px;color:#718096">কাজের তালিকা লোড হচ্ছে…</p></div></div>
 
 </section>
 <section class="page" id="profile">
-<header class="profile-head"><button class="back" onclick="go('home')">‹</button><div class="profile-title">Profile</div><div class="vip-profile-card"><div class="vip-avatar-ring"><div class="vip-avatar"><span>A</span><small>ARIYAN</small></div></div><div class="vip-user-info"><div class="vip-name-line"><strong>ARIYAN</strong><span class="vip-badge">♛ VIP</span></div><div class="vip-id-line"><span>ID: 5344235725</span><button type="button" class="vip-copy" onclick="copyProfileId()">▢ Copy</button></div><div class="vip-member">Member Since: Nov 2026</div></div></div></header>
+<header class="profile-head"><button class="back" onclick="go('home')">‹</button><div class="profile-title">Profile</div><div class="vip-profile-card"><div class="vip-avatar-ring"><div class="vip-avatar"><span id="profile-initial">?</span><small id="profile-avatar-name">USER</small></div></div><div class="vip-user-info"><div class="vip-name-line"><strong id="profile-name">USER</strong><span class="vip-badge">♛ MEMBER</span></div><div class="vip-id-line"><span id="profile-id">ID: --</span><button type="button" class="vip-copy" onclick="copyProfileId()">▢ Copy</button></div><div class="vip-member" id="profile-since">Member Since: --</div></div></div></header>
 <div class="profile-content">
 <div class="profile-balance"><strong>0.00</strong><span>Balance (Taka)</span></div>
 <div class="profile-menu">
-<button class="profile-row" onclick="toast('Edit Name পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon edit">✎</span><span class="menu-copy"><strong>Edit Name</strong><span>Change your profile name</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="openNameModal()"><span class="menu-icon edit">✎</span><span class="menu-copy"><strong>Edit Name</strong><span>Change your profile name</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('wallet')"><span class="menu-icon withdraw"><img src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></span><span class="menu-copy"><strong>Withdraw / Wallet</strong><span>Withdraw money or view balance</span></span><span class="menu-arrow">›</span></button>
-<button class="profile-row" onclick="go('wallet')"><span class="menu-icon history">◷</span><span class="menu-copy"><strong>Withdraw History</strong><span>All previous requests</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="go('history')">\1◷</span><span class="menu-copy"><strong>Withdraw History</strong><span>All previous requests</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('refer')"><span class="menu-icon refer"><img class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></span><span class="menu-copy"><strong>Refer Friends</strong><span>Earn by referring friends</span></span><span class="menu-arrow">›</span></button>
-<button class="profile-row" onclick="toast('Customer Support পরবর্তী ধাপে যুক্ত হবে')"><span class="menu-icon support">♧</span><span class="menu-copy"><strong>Customer Support</strong><span>Get help and contact us</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="openSupportContact('telegram')"><span class="menu-icon support">♧</span><span class="menu-copy"><strong>Customer Support</strong><span>Get help and contact us</span></span><span class="menu-arrow">›</span></button>
 </div>
 </div>
 
@@ -320,6 +320,8 @@
  </button>
 </div>
 
+<div class="modal-back" id="name-modal"><div class="modal-box"><h3>নাম পরিবর্তন</h3><p>আপনার প্রোফাইলে যে নাম দেখাতে চান সেটি লিখুন (২–৪০ অক্ষর)।</p><input id="name-input" type="text" maxlength="40" autocomplete="name" placeholder="আপনার নাম"><div class="modal-actions"><button type="button" onclick="closeNameModal()">বাতিল</button><button type="button" class="primary" id="name-save" onclick="saveCustomName()">সংরক্ষণ</button></div></div></div>
+<div class="modal-back" id="notice-modal"><div class="modal-box"><h3 id="notice-title">নোটিফিকেশন</h3><p id="notice-text"></p><div class="modal-actions"><button type="button" class="primary" onclick="document.getElementById('notice-modal').classList.remove('show')">ঠিক আছে</button></div></div></div>
 <div class="toast" id="toast"></div>
 </div>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -328,23 +330,23 @@
 try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith('trh_daily_streak_v1:'))localStorage.removeItem(key);}}catch(_){}
 
 /* Replace these two values with your own official support links. */
-const WHATSAPP_URL='https://wa.me/qr/JW6QP24HJU6MO1';
-const TELEGRAM_URL='https://t.me/Kdcariyan1';
+let WHATSAPP_URL='https://wa.me/qr/JW6QP24HJU6MO1';
+let TELEGRAM_URL='https://t.me/Kdcariyan1';
 function toggleGlobalSupport(force){const root=document.getElementById('global-support-widget');if(!root)return;const open=typeof force==='boolean'?force:!root.classList.contains('is-open');root.classList.toggle('is-open',open);const avatar=root.querySelector('.gs-avatar');if(avatar)avatar.setAttribute('aria-expanded',String(open));}
 function openSupportContact(channel){const url=channel==='whatsapp'?WHATSAPP_URL:TELEGRAM_URL;const placeholder=url.includes('XXXXXXXXX')||url.includes('YourSupportUsername');if(placeholder){toast(channel==='whatsapp'?'কোডে WHATSAPP_URL-এ আপনার নম্বর বসান':'কোডে TELEGRAM_URL-এ আপনার ইউজারনেম বসান');return;}window.open(url,'_blank','noopener,noreferrer');}
 document.addEventListener('keydown',function(event){if(event.key==='Escape')toggleGlobalSupport(false);});
 
 let userTaskLoadBusy=false,userTaskSubmitBusy=false;
 function escapeTaskHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-function renderUserTasks(data){
- const root=document.getElementById('user-task-list');if(!root)return;
+function renderUserTasks(data,rootId){
+ const root=document.getElementById(rootId||'user-task-list');if(!root)return;
  const submitted=new Map((data.submissions||[]).map(item=>[item.taskId,item]));
- const tasks=Array.isArray(data.tasks)?data.tasks:[];
+ const tasks=(Array.isArray(data.tasks)?data.tasks:[]).filter(task=>!submitted.has(task.id));
  const taskCards=tasks.map(task=>{
   const id=escapeTaskHtml(task.id),title=escapeTaskHtml(task.title),description=escapeTaskHtml(task.description),reward=(Number(task.rewardMinor||0)/100).toFixed(2);
   const url=String(task.url||'');
   if(!/^https:\/\//i.test(url))return '';
-  return '<article class="user-task-card"><div class="user-task-top"><div class="user-task-logo">📋</div><div class="user-task-name">'+title+'</div><div class="user-task-reward">৳ '+reward+'</div></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;color:#586579;font-size:12px;line-height:1.6;margin:10px 2px">'+description+'</p><button class="user-task-join" type="button" data-task-open="'+escapeTaskHtml(url)+'">↗　কাজটি খুলুন</button><label style="display:block;font-size:12px;font-weight:800;margin:12px 2px 6px" for="task-proof-'+id+'">কাজের প্রমাণ / Proof</label><textarea id="task-proof-'+id+'" data-task-proof="'+id+'" rows="3" maxlength="1500" placeholder="কাজ সম্পন্ন করার প্রমাণ লিখুন বা প্রয়োজনীয় তথ্য দিন" style="width:100%;box-sizing:border-box;border:1px solid #d8e0eb;border-radius:12px;padding:11px;font:inherit;font-size:12px"></textarea><button class="user-task-join" type="button" data-task-submit="'+id+'" style="margin-top:9px;background:#16834b">Proof জমা দিন</button></article>';
+  return '<article class="user-task-card"><div class="user-task-top"><div class="user-task-logo">📋</div><div class="user-task-name">'+title+'</div><div class="user-task-reward">৳ '+reward+'</div></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;color:#586579;font-size:12px;line-height:1.6;margin:10px 2px">'+description+'</p><button class="user-task-join" type="button" data-task-open="'+escapeTaskHtml(url)+'">↗　কাজটি খুলুন</button><label style="display:block;font-size:12px;font-weight:800;margin:12px 2px 6px" for="task-proof-'+(rootId||'x')+'-'+id+'">কাজের প্রমাণ / Proof</label><textarea id="task-proof-'+(rootId||'x')+'-'+id+'" data-task-proof="'+id+'" rows="3" maxlength="1500" placeholder="কাজ সম্পন্ন করার প্রমাণ লিখুন বা প্রয়োজনীয় তথ্য দিন" style="width:100%;box-sizing:border-box;border:1px solid #d8e0eb;border-radius:12px;padding:11px;font:inherit;font-size:12px"></textarea><button class="user-task-join" type="button" data-task-submit="'+id+'" style="margin-top:9px;background:#16834b">Proof জমা দিন</button></article>';
  }).join('');
  const history=(data.submissions||[]).map(item=>{
   const status=item.status==='approved'?'অনুমোদিত':item.status==='rejected'?'বাতিল':'যাচাইয়ের অপেক্ষায়';
@@ -353,38 +355,39 @@ function renderUserTasks(data){
  }).join('');
  root.innerHTML=(taskCards||'<div class="empty-state">এখন কোনো নতুন কাজ নেই। পরে আবার দেখুন।</div>')+(history?'<h3 style="margin:20px 2px 10px">আপনার জমা দেওয়া কাজ</h3>'+history:'');
 }
-async function loadUserTasks(){
- const root=document.getElementById('user-task-list'),tg=window.Telegram&&window.Telegram.WebApp;
+async function loadUserTasks(rootId){
+ rootId=rootId||'user-task-list';
+ const root=document.getElementById(rootId),tg=window.Telegram&&window.Telegram.WebApp;
  if(userTaskLoadBusy)return;
  if(!tg?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে কাজের তালিকা দেখা যাবে।</p>';return;}
  userTaskLoadBusy=true;if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">কাজের তালিকা লোড হচ্ছে…</p>';
  try{
   const response=await fetch(TELEGRAM_AUTH_WORKER+'/tasks/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'TASKS_LOAD_FAILED');
-  renderUserTasks(data);
+  renderUserTasks(data,rootId);
  }catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">কাজের তালিকা লোড হয়নি। আবার চেষ্টা করুন।</p><button class="user-task-join" type="button" data-task-refresh>আবার চেষ্টা করুন</button>';}
  finally{userTaskLoadBusy=false;}
 }
-async function submitUserTaskProof(id,button){
+async function submitUserTaskProof(id,button,rootId){
  if(userTaskSubmitBusy)return;
- const tg=window.Telegram&&window.Telegram.WebApp,field=document.querySelector('[data-task-proof="'+id+'"]'),proof=field?.value.trim()||'';
+ const tg=window.Telegram&&window.Telegram.WebApp,field=button?.closest('.user-task-card')?.querySelector('[data-task-proof]'),proof=field?.value.trim()||'';
  if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
  if(proof.length<3){toast('কাজের প্রমাণ লিখুন');field?.focus();return;}
  userTaskSubmitBusy=true;if(button){button.disabled=true;button.textContent='জমা হচ্ছে…';}
  try{
   const response=await fetch(TELEGRAM_AUTH_WORKER+'/tasks/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,taskId:id,proof}),cache:'no-store'});
   const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.code||'TASK_SUBMIT_FAILED');
-  toast('Proof জমা হয়েছে। Admin যাচাইয়ের অপেক্ষায় আছে।');await loadUserTasks();
+  toast('Proof জমা হয়েছে। Admin যাচাইয়ের অপেক্ষায় আছে।');await loadUserTasks(rootId);
  }catch(error){const messages={SUBMISSION_ALREADY_EXISTS:'এই কাজের proof আগেই জমা দিয়েছেন।',TASK_EXPIRED:'এই কাজের সময় শেষ হয়েছে।',TASK_NOT_FOUND:'কাজটি আর পাওয়া যাচ্ছে না.'};toast(messages[error.message]||'Proof জমা দেওয়া যায়নি।');}
  finally{userTaskSubmitBusy=false;if(button){button.disabled=false;button.textContent='Proof জমা দিন';}}
 }
-document.getElementById('user-task-list')?.addEventListener('click',event=>{
+['user-task-list','micro-task-list'].forEach(listId=>document.getElementById(listId)?.addEventListener('click',event=>{
  const open=event.target.closest('[data-task-open]'),submit=event.target.closest('[data-task-submit]'),refresh=event.target.closest('[data-task-refresh]');
  if(open){const url=open.dataset.taskOpen;if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener,noreferrer');}
- if(submit)submitUserTaskProof(submit.dataset.taskSubmit,submit);
- if(refresh)loadUserTasks();
-});
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='usertask')loadUserTasks();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
+ if(submit)submitUserTaskProof(submit.dataset.taskSubmit,submit,listId);
+ if(refresh)loadUserTasks(listId);
+}));
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','history'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='usertask')loadUserTasks('user-task-list');if(page==='microjob')loadUserTasks('micro-task-list');if(page==='history')loadHistory();if(page==='wallet')loadWalletOverview();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
 let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
 function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='nagad'){label.textContent='Nagad Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to Nagad';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
 function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
@@ -480,7 +483,7 @@ function initReferralPage(){const el=document.getElementById('refer-link-text');
 async function copyReferralLink(){const link=getReferralLink();if(!link){toast('Telegram Mini App থেকে রেফারেল লিংক তৈরি করুন');return;}try{await navigator.clipboard.writeText(link);toast('রেফারেল লিংক কপি হয়েছে');}catch(e){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('রেফারেল লিংক কপি হয়েছে');}catch(err){toast('লিংক কপি করা যায়নি');}t.remove();}}
 function shareReferralLink(){const link=getReferralLink();if(!link){toast('Telegram Mini App থেকে রেফারেল লিংক তৈরি করুন');return;}const message='আমার রেফারেল লিংক দিয়ে TASK REWARD HUB-এ জয়েন করুন।';const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(message);if(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.openTelegramLink){window.Telegram.WebApp.openTelegramLink(share);}else{window.open(share,'_blank','noopener');}}
 
-async function copyProfileId(){const id=document.querySelector(".vip-copy")?.dataset.telegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"5344235725";try{await navigator.clipboard.writeText(id);toast("User ID কপি হয়েছে");}catch(e){const t=document.createElement("textarea");t.value=id;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("User ID কপি হয়েছে");}catch(err){toast("ID কপি করা যায়নি");}t.remove();}}
+async function copyProfileId(){const id=document.querySelector(".vip-copy")?.dataset.telegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id;if(!id){toast("Telegram Mini App থেকে খুলুন");return;}try{await navigator.clipboard.writeText(String(id));toast("User ID কপি হয়েছে");return;}catch(e0){}try{await navigator.clipboard.writeText(id);toast("User ID কপি হয়েছে");}catch(e){const t=document.createElement("textarea");t.value=id;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("User ID কপি হয়েছে");}catch(err){toast("ID কপি করা যায়নি");}t.remove();}}
 
 /* Automatic Telegram identity and existing balance restoration. No OTP, password, or client Firebase login. */
 const TELEGRAM_AUTH_WORKER='https://task-reward-hub-telegram-auth.kdcamir5.workers.dev';
@@ -505,7 +508,7 @@ function getIncomingReferralTelegramId(){
 }
 async function restoreTelegramAccount(){
  const tg=window.Telegram&&window.Telegram.WebApp;
- if(!tg||!tg.initData||!tg.initDataUnsafe?.user||!Number.isSafeInteger(tg.initDataUnsafe.user.id))return;
+ if(!tg||!tg.initData||!tg.initDataUnsafe?.user||!Number.isSafeInteger(tg.initDataUnsafe.user.id)){setBalanceStatus('৳ --');return;}
  tg.ready();
  setBalanceStatus('লোড হচ্ছে…');
  try{
@@ -514,17 +517,104 @@ async function restoreTelegramAccount(){
   const result=await response.json();
   if(!response.ok||!result.ok||typeof result.balance!=='number'||!Number.isFinite(result.balance)||result.balance<0)throw new Error(result.code||'BALANCE_RESTORE_FAILED');
   renderAccountBalance(result.balance);
-  const user=tg.initDataUnsafe.user;
-  const idLine=document.querySelector('.vip-id-line span');if(idLine)idLine.textContent='ID: '+user.id;
-  const copy=document.querySelector('.vip-copy');if(copy)copy.dataset.telegramId=String(user.id);
-  const name=[user.first_name,user.last_name].filter(Boolean).join(' ').trim();
-  if(name){const n=document.querySelector('.vip-name-line strong'),a=document.querySelector('.vip-avatar small');if(n)n.textContent=name.toUpperCase();if(a)a.textContent=name.toUpperCase();}
+  applyAccountInfo(result,tg.initDataUnsafe.user);
  }catch(error){
   console.warn('Telegram balance restore failed:',error?.message||'unknown');
   setBalanceStatus('লোড হয়নি');
   toast('আপনার ব্যালেন্স লোড করা যায়নি।');
  }
 }
+
+/* ---- Live account data (profile, referral, wallet, history, public config) ---- */
+const money=v=>'৳'+(Number(v)||0).toFixed(2);
+const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+let publicConfig={};
+function applyReferralStats(data){
+ const count=Number(data.referrals)||0,earn=Number(data.referralEarnings)||0,bonus=Number(data.bonusPerReferral)||0;
+ setText('refer-total',String(count));setText('refer-income',earn.toFixed(2)+' Taka');
+ setText('wallet-ref-count',count+' জন');setText('wallet-ref-income',money(earn));
+ setText('home-bonus','♟ রেফার বোনাস '+money(earn).replace('.00',''));
+ if(bonus>0){setText('refer-bonus-hero',bonus+' Taka');setText('refer-bonus-step',bonus+' Taka');}
+}
+function applyProfile(data,user){
+ const tgName=[user?.first_name,user?.last_name].filter(Boolean).join(' ').trim();
+ const name=(data.customName||tgName||'USER').trim();
+ setText('profile-name',name.toUpperCase());setText('profile-avatar-name',name.toUpperCase());
+ setText('profile-initial',(Array.from(name)[0]||'?').toUpperCase());
+ if(user?.id){setText('profile-id','ID: '+user.id);const copy=document.querySelector('.vip-copy');if(copy)copy.dataset.telegramId=String(user.id);}
+ if(data.memberSince){setText('profile-since','Member Since: '+new Date(data.memberSince).toLocaleDateString('en-US',{month:'short',year:'numeric'}));}
+ const input=document.getElementById('name-input');if(input&&!input.value)input.value=data.customName||tgName;
+}
+function applyPublicConfig(config){
+ publicConfig=config&&typeof config==='object'?config:{};
+ if(publicConfig.telegramUrl)TELEGRAM_URL=publicConfig.telegramUrl;
+ if(publicConfig.whatsappUrl)WHATSAPP_URL=publicConfig.whatsappUrl;
+ const fb=document.getElementById('facebook-tile');if(fb)fb.style.display=publicConfig.facebookUrl?'':'none';
+}
+function applyAccountInfo(result,user){applyReferralStats(result);applyProfile(result,user);applyPublicConfig(result.config);}
+function openExternal(url){if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener,noreferrer');}
+function openFacebook(){if(publicConfig.facebookUrl)openExternal(publicConfig.facebookUrl);}
+function showNotice(){
+ if(!publicConfig.notice){toast('কোনো নতুন নোটিফিকেশন নেই');return;}
+ setText('notice-title',publicConfig.noticeTitle||'নোটিফিকেশন');setText('notice-text',publicConfig.notice);
+ document.getElementById('notice-modal')?.classList.add('show');
+}
+function openNameModal(){
+ if(!window.Telegram?.WebApp?.initData){toast('Telegram Mini App থেকে খুলুন');return;}
+ document.getElementById('name-modal')?.classList.add('show');setTimeout(()=>document.getElementById('name-input')?.focus(),50);
+}
+function closeNameModal(){document.getElementById('name-modal')?.classList.remove('show');}
+let nameSaving=false;
+async function saveCustomName(){
+ if(nameSaving)return;
+ const input=document.getElementById('name-input'),button=document.getElementById('name-save'),tg=window.Telegram&&window.Telegram.WebApp;
+ const name=(input?.value||'').replace(/\s+/g,' ').trim();
+ if(name.length<2||name.length>40||/[<>]/.test(name)){toast('নাম ২–৪০ অক্ষরের হতে হবে');return;}
+ if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
+ nameSaving=true;if(button)button.disabled=true;
+ try{
+  const response=await fetch(TELEGRAM_AUTH_WORKER+'/profile/name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,name}),cache:'no-store'});
+  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.code||'NAME_SAVE_FAILED');
+  applyProfile({customName:result.name},tg.initDataUnsafe?.user);closeNameModal();toast('নাম পরিবর্তন হয়েছে');
+ }catch(error){toast(error?.message==='INVALID_NAME'?'নামটি গ্রহণযোগ্য নয়':'নাম সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');}
+ finally{nameSaving=false;if(button)button.disabled=false;}
+}
+let overviewBusy=false;
+async function fetchWalletOverview(){
+ const tg=window.Telegram&&window.Telegram.WebApp;if(!tg?.initData)return null;
+ const response=await fetch(TELEGRAM_AUTH_WORKER+'/wallet/overview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+ const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'OVERVIEW_FAILED');
+ return data;
+}
+async function loadWalletOverview(){
+ if(overviewBusy)return;overviewBusy=true;
+ try{
+  const data=await fetchWalletOverview();if(!data)return;
+  renderAccountBalance(data.balance);applyReferralStats(data);
+  setText('wallet-today',money(data.today));setText('wallet-yesterday',money(data.yesterday));
+ }catch(error){console.warn('Wallet overview failed:',error?.message||'unknown');}
+ finally{overviewBusy=false;}
+}
+const HISTORY_STATUS={pending:['যাচাইয়ের অপেক্ষায়','#b7791f'],paid:['পরিশোধিত','#16834b'],rejected:['বাতিল, টাকা ফেরত দেওয়া হয়েছে','#c43d4b'],failed:['ব্যর্থ','#c43d4b']};
+function renderHistory(items){
+ const root=document.getElementById('history-list');if(!root)return;
+ if(!items.length){root.innerHTML='<div class="empty-state" style="text-align:center;padding:22px;color:#718096">এখনো কোনো উত্তোলনের অনুরোধ নেই।</div>';return;}
+ root.innerHTML=items.map(item=>{
+  const st=HISTORY_STATUS[item.status]||HISTORY_STATUS.pending,method=item.method==='nagad'?'Nagad':'bKash';
+  const when=item.createdAt?new Date(item.createdAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  return '<div class="history-row"><div class="h-top"><span>'+escapeTaskHtml(method)+(item.account?' · '+escapeTaskHtml(item.account):'')+'</span><span>'+money(item.payoutAmount)+'</span></div><div class="h-sub">'+escapeTaskHtml(when)+' · ব্যালেন্স থেকে কাটা '+money(item.debitAmount)+'</div><div class="h-status" style="color:'+st[1]+'">'+st[0]+'</div>'+(item.reference?'<div class="h-sub">রেফারেন্স: '+escapeTaskHtml(item.reference)+'</div>':'')+(item.reason?'<div class="h-sub">কারণ: '+escapeTaskHtml(item.reason)+'</div>':'')+'</div>';
+ }).join('');
+}
+async function loadHistory(){
+ const root=document.getElementById('history-list');
+ if(!window.Telegram?.WebApp?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে ইতিহাস দেখা যাবে।</p>';return;}
+ if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p>';
+ try{
+  const data=await fetchWalletOverview();
+  renderAccountBalance(data.balance);applyReferralStats(data);renderHistory(data.withdrawals||[]);
+ }catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">ইতিহাস লোড হয়নি। আবার চেষ্টা করুন।</p>';}
+}
+
 
 restoreTelegramAccount();
 loadDailySpinStatus();
