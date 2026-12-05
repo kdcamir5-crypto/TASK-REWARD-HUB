@@ -737,7 +737,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
    const uid=await store.linkedUid(telegram.id);
    const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
-   return reply({ok:true,balance});
+   return reply({ok:true,balance,config:await readPublicConfig(store)});
   }
   if(url.pathname==='/ads/session'||url.pathname==='/ads/status'){
    const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
