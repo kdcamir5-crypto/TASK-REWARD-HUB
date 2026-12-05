@@ -580,7 +580,7 @@ export async function walletOverview(store,uid,now=Date.now()){
  const referral=await readReferralStatus(store,uid),day=dhakaDay(now);
  let withdrawals=[];
  try{withdrawals=await listWithdrawalHistory(store,uid);}catch(_){withdrawals=[];}
- return {ok:true,balance,...referral,today:earningsForDay(user,day),yesterday:earningsForDay(user,day-1),withdrawals};
+ return {ok:true,balance,...referral,today:earningsForDay(user,day),yesterday:earningsForDay(user,day-1),withdrawals,config:await readPublicConfig(store)};
 }
 export async function setCustomName(store,uid,raw){
  const name=typeof raw==='string'?raw.replace(/\s+/g,' ').trim():'';
