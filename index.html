@@ -591,8 +591,14 @@ async function fetchWalletOverview(){
  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'OVERVIEW_FAILED');
  return data;
 }
+async function fetchPublicConfig(){
+ const response=await fetch(TELEGRAM_AUTH_WORKER+'/public/config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+ const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'PUBLIC_CONFIG_FAILED');
+ applyPublicConfig(data.config);return data.config;
+}
 async function loadWalletOverview(){
  if(overviewBusy)return;overviewBusy=true;
+ try{await fetchPublicConfig();}catch(error){console.warn('Public config load failed:',error?.message||'unknown');}
  try{
   const data=await fetchWalletOverview();if(!data)return;
   renderAccountBalance(data.balance);applyReferralStats(data);applyPublicConfig(data.config);
