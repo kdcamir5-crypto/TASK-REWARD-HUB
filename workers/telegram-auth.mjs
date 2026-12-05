@@ -600,7 +600,7 @@ export async function readPublicConfig(store){
  const c=plainObject(raw),out={};
  const text=(v,max)=>typeof v==='string'&&v.trim()?v.trim().slice(0,max):'';
  const link=v=>{try{const u=new URL(String(v||''));return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=500?u.href:'';}catch(_){return '';}};
- if(text(c.notice,300)){out.notice=text(c.notice,300);out.noticeTitle=text(c.noticeTitle,60);}
+ if(c.active!==false&&text(c.notice,300)){out.notice=text(c.notice,300);out.noticeTitle=text(c.noticeTitle,60);}
  for(const key of ['facebookUrl','telegramUrl','whatsappUrl']){const href=link(c[key]);if(href)out[key]=href;}
  return out;
 }
