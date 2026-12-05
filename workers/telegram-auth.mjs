@@ -685,12 +685,15 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  }
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
- if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/referral/status','/wallet/overview','/profile/name','/tasks/list','/tasks/submit'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/referral/status','/wallet/overview','/profile/name','/tasks/list','/tasks/submit','/public/config'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
  try{
-  const sa=serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
+  const sa=serviceAccount(env);if(url.pathname!=='/public/config'&&!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
+
+  // Public, non-sensitive notice/config is served independently of a user's wallet/profile state.
+  if(url.pathname==='/public/config')return reply({ok:true,config:await readPublicConfig(store)});
 
   if(url.pathname==='/wallet/overview'||url.pathname==='/profile/name'){
    const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
