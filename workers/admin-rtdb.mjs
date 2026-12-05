@@ -220,7 +220,7 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
     return {ok:true,rows:Object.entries(node).filter(([,v])=>v&&typeof v==='object'&&!Array.isArray(v)).map(([id,value])=>({...value,id}))};
   }
   if (action==='getSetting') {
-    if (!['paymentSettings','transactionControls','adSettings'].includes(body.key)) fail('SETTING_NOT_ALLOWED');
+    if (!['paymentSettings','transactionControls','adSettings','publicConfig'].includes(body.key)) fail('SETTING_NOT_ALLOWED');
     const value=await store.get('appSettings/'+body.key);
     return {ok:true,value:value||(body.key==='adSettings'?{active:false,rewardMinor:100,dailyLimit:50,currency:'BDT'}:{})};
   }
@@ -230,6 +230,17 @@ export async function adminDataAction(body, adminUid, store, now=Date.now()) {
     if(typeof body.active!=='boolean'||!Number.isInteger(rewardMinor)||rewardMinor<1||rewardMinor>10000||!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>500)fail('INVALID_AD_SETTINGS');
     const value={active,rewardMinor,dailyLimit,currency:'BDT',updatedAt:now,updatedBy:adminUid};
     const tx=await store.transaction('appSettings/adSettings',current=>({...((current&&typeof current==='object'&&!Array.isArray(current))?current:{}),...value}));
+    return {ok:true,value:tx.snapshot};
+  }
+  if (action==='savePublicConfig') {
+    const active=body.active;
+    const noticeTitle=typeof body.noticeTitle==='string'?body.noticeTitle.trim():'';
+    const notice=typeof body.notice==='string'?body.notice.trim():'';
+    if(typeof active!=='boolean'||noticeTitle.length>60||notice.length>300)fail('INVALID_PUBLIC_CONFIG');
+    const tx=await store.transaction('appSettings/publicConfig',current=>{
+      const prior=current&&typeof current==='object'&&!Array.isArray(current)?current:{};
+      return {...prior,active,noticeTitle,notice,updatedAt:now,updatedBy:adminUid};
+    });
     return {ok:true,value:tx.snapshot};
   }
   if (action==='savePaymentSettings') {
