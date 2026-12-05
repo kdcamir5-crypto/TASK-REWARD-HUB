@@ -211,7 +211,7 @@
 </section>
 <section class="page" id="wallet">
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Wallet</div><div class="page-sub">Your balance & earnings</div></div><button class="round-btn" style="position:absolute;right:17px" onclick="go('history')">◷</button></header>
-<div class="wallet-content"><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="go('withdraw')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　Withdraw</button><button onclick="go('history')">◴　History</button></div></div>
+<div class="wallet-content"><div id="wallet-notice" style="display:none;margin:0 0 14px;padding:14px 16px;background:#eef4ff;border:1px solid #cbdcff;border-left:4px solid #1d56e8;border-radius:13px;color:#173b83"><div id="wallet-notice-title" style="font-weight:800;font-size:15px;margin-bottom:5px">নোটিশ</div><div id="wallet-notice-text" style="font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere"></div></div><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="go('withdraw')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　Withdraw</button><button onclick="go('history')">◴　History</button></div></div>
 <div class="wallet-tools"><div class="tool" onclick="go('withdraw')"><div class="tool-icon"><img src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="go('spin')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="go('refer')"><div class="tool-icon"><img class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></div><b>Refer</b><small>Earn bonus</small></div></div>
 <div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="go('history');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Refer Salary</span><strong id="wallet-ref-income">৳0.00</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Referrals</span><strong id="wallet-ref-count">0 জন</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Today's Earnings</span><strong id="wallet-today">৳0.00</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Yesterday's Earnings</span><strong id="wallet-yesterday">৳0.00</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
@@ -550,6 +550,11 @@ function applyPublicConfig(config){
  if(publicConfig.telegramUrl)TELEGRAM_URL=publicConfig.telegramUrl;
  if(publicConfig.whatsappUrl)WHATSAPP_URL=publicConfig.whatsappUrl;
  const fb=document.getElementById('facebook-tile');if(fb)fb.style.display=publicConfig.facebookUrl?'':'none';
+ const walletNotice=document.getElementById('wallet-notice');
+ const hasNotice=!!(publicConfig.notice&&String(publicConfig.notice).trim());
+ if(walletNotice)walletNotice.style.display=hasNotice?'block':'none';
+ setText('wallet-notice-title',publicConfig.noticeTitle||'নোটিশ');
+ setText('wallet-notice-text',hasNotice?publicConfig.notice:'');
 }
 function applyAccountInfo(result,user){applyReferralStats(result);applyProfile(result,user);applyPublicConfig(result.config);}
 function openExternal(url){if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener,noreferrer');}
