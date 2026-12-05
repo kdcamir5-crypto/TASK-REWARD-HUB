@@ -590,7 +590,7 @@ async function loadWalletOverview(){
  if(overviewBusy)return;overviewBusy=true;
  try{
   const data=await fetchWalletOverview();if(!data)return;
-  renderAccountBalance(data.balance);applyReferralStats(data);
+  renderAccountBalance(data.balance);applyReferralStats(data);applyPublicConfig(data.config);
   setText('wallet-today',money(data.today));setText('wallet-yesterday',money(data.yesterday));
  }catch(error){console.warn('Wallet overview failed:',error?.message||'unknown');}
  finally{overviewBusy=false;}
