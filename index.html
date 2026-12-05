@@ -601,7 +601,9 @@ async function loadWalletOverview(){
  try{await fetchPublicConfig();}catch(error){console.warn('Public config load failed:',error?.message||'unknown');}
  try{
   const data=await fetchWalletOverview();if(!data)return;
-  renderAccountBalance(data.balance);applyReferralStats(data);applyPublicConfig(data.config);
+  renderAccountBalance(data.balance);applyReferralStats(data);
+  // Public notice is fetched separately from /public/config. Do not let a
+  // failed/empty optional config read in /wallet/overview erase that result.
   setText('wallet-today',money(data.today));setText('wallet-yesterday',money(data.yesterday));
  }catch(error){console.warn('Wallet overview failed:',error?.message||'unknown');}
  finally{overviewBusy=false;}
