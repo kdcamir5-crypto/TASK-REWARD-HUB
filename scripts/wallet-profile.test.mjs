@@ -38,6 +38,41 @@ test('wallet overview returns own history only, newest first, masked',async()=>{
  assert.equal(o.withdrawals[1].reference,'TX123');
  assert.equal(o.memberSince,1794283235266);
 });
+test('wallet overview returns only this user deposits and includes both quick histories',async()=>{
+ const s=seeded();
+ s.db.walletDeposits={
+  dep1:{uid:'U1',status:'approved',type:'bKash',amount:100,senderNumber:'01712345678',trxId:'TRX-ONE',createdAt:now-200},
+  dep2:{uid:'OTHER',status:'pending',type:'bKash',amount:500,senderNumber:'01999999999',trxId:'TRX-OTHER',createdAt:now-50},
+  dep3:{uid:'U1',status:'pending',type:'bKash',amount:200,senderNumber:'01812345678',trxId:'TRX-TWO',createdAt:now-100}
+ };
+ const o=await walletOverview(s,'U1',now);
+ assert.deepEqual(o.deposits.map(d=>d.id),['dep3','dep1']);
+ assert.equal(o.deposits[1].account,'017****678');
+ assert.equal(o.deposits[0].status,'pending');
+ assert.deepEqual(o.withdrawals.map(w=>w.id),['a','c','d']);
+});
+test('collection history combines all supported user earning and transaction ledgers without duplicates',async()=>{
+ const s=seeded();
+ s.db.walletDeposits={dep1:{uid:'U1',status:'approved',amount:100,senderNumber:'01712345678',trxId:'TRX-ONE',createdAt:now-7000}};
+ const user=s.db.users.U1;
+ user.paymentReviewLedger={dep1:{kind:'deposits',amount:100,creditedAt:now-7000},legacy:{kind:'deposits',amount:50,creditedAt:now-8000}};
+ user.adRewards={ad1:{amountMinor:100,createdAt:now-6000}};
+ user.taskRewardLedger.t2={amount:5,creditedAt:now-4000};
+ user.referralCreditLedger.join_y={amount:10,creditedAt:now-3000};
+ user.withdrawalRefunds={wd1:{amount:220,refundedAt:now-2000}};
+ const o=await walletOverview(s,'U1',now);
+ const types=o.collectionHistory.map(x=>x.type);
+ assert.ok(types.includes('deposit'));
+ assert.ok(types.includes('withdrawal'));
+ assert.ok(types.includes('ad'));
+ assert.ok(types.includes('spin'));
+ assert.ok(types.includes('task'));
+ assert.ok(types.includes('referral'));
+ assert.ok(types.includes('refund'));
+ assert.equal(o.collectionHistory.filter(x=>x.id==='dep1'&&x.type==='deposit').length,1);
+ assert.equal(o.collectionHistory.find(x=>x.id==='legacy'&&x.type==='deposit').amount,50);
+ assert.deepEqual(o.collectionHistory.map(x=>x.createdAt),[...o.collectionHistory.map(x=>x.createdAt)].sort((a,b)=>b-a));
+});
 test('history falls back when the uid index is missing',async()=>{
  const s=seeded();s.failIndex=true;
  assert.equal((await listWithdrawalHistory(s,'U1')).length,3);
