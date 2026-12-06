@@ -220,8 +220,12 @@
 
 
 <section class="page" id="history">
-<header class="page-head"><button class="back" onclick="go('wallet')">‹</button><div><div class="page-heading">History</div><div class="page-sub">উত্তোলনের ইতিহাস</div></div></header>
+<header class="page-head"><button class="back" onclick="go('wallet')">‹</button><div><div class="page-heading">History</div><div class="page-sub">সাম্প্রতিক জমা ও উত্তোলন</div></div></header>
 <div class="user-task-content"><div class="user-task-panel"><div id="history-list"><p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p></div></div></div>
+</section>
+<section class="page" id="collection-history">
+<header class="page-head"><button class="back" onclick="go('profile')">‹</button><div><div class="page-heading">Collection History</div><div class="page-sub">আপনার সব আয় ও লেনদেন</div></div></header>
+<div class="user-task-content"><div class="user-task-panel"><div id="collection-history-list"><p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p></div></div></div>
 </section>
 <section class="page" id="refer"><div class="refer-page">
 <header class="refer-head"><button class="back" onclick="go('wallet')" aria-label="Back to wallet">‹</button><div><div class="refer-title">Refer</div><div class="refer-subtitle">Invite friends &amp; earn</div></div><div class="refer-trophy" aria-hidden="true">🏆</div></header>
@@ -292,7 +296,8 @@
 <div class="profile-menu">
 <button class="profile-row" onclick="openNameModal()"><span class="menu-icon edit">✎</span><span class="menu-copy"><strong>Edit Name</strong><span>Change your profile name</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('wallet')"><span class="menu-icon withdraw"><img src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></span><span class="menu-copy"><strong>Withdraw / Wallet</strong><span>Withdraw money or view balance</span></span><span class="menu-arrow">›</span></button>
-<button class="profile-row" onclick="go('history')">\1◷</span><span class="menu-copy"><strong>Withdraw History</strong><span>All previous requests</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="go('collection-history')"><span class="menu-icon edit">▤</span><span class="menu-copy"><strong>Collection History</strong><span>All earnings and transactions</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="go('history')"><span class="menu-icon withdraw">◷</span><span class="menu-copy"><strong>Deposit / Withdraw History</strong><span>Recent deposits and withdrawals</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('refer')"><span class="menu-icon refer"><img class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></span><span class="menu-copy"><strong>Refer Friends</strong><span>Earn by referring friends</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="openSupportContact('telegram')"><span class="menu-icon support">♧</span><span class="menu-copy"><strong>Customer Support</strong><span>Get help and contact us</span></span><span class="menu-arrow">›</span></button>
 </div>
@@ -387,7 +392,7 @@ async function submitUserTaskProof(id,button,rootId){
  if(submit)submitUserTaskProof(submit.dataset.taskSubmit,submit,listId);
  if(refresh)loadUserTasks(listId);
 }));
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','history'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='usertask')loadUserTasks('user-task-list');if(page==='microjob')loadUserTasks('micro-task-list');if(page==='history')loadHistory();if(page==='wallet')loadWalletOverview();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','history','collection-history'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='usertask')loadUserTasks('user-task-list');if(page==='microjob')loadUserTasks('micro-task-list');if(page==='history')loadHistory();if(page==='collection-history')loadCollectionHistory();if(page==='wallet')loadWalletOverview();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
 let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
 function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='nagad'){label.textContent='Nagad Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to Nagad';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
 function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
@@ -608,14 +613,19 @@ async function loadWalletOverview(){
  }catch(error){console.warn('Wallet overview failed:',error?.message||'unknown');}
  finally{overviewBusy=false;}
 }
-const HISTORY_STATUS={pending:['যাচাইয়ের অপেক্ষায়','#b7791f'],paid:['পরিশোধিত','#16834b'],rejected:['বাতিল, টাকা ফেরত দেওয়া হয়েছে','#c43d4b'],failed:['ব্যর্থ','#c43d4b']};
-function renderHistory(items){
- const root=document.getElementById('history-list');if(!root)return;
- if(!items.length){root.innerHTML='<div class="empty-state" style="text-align:center;padding:22px;color:#718096">এখনো কোনো উত্তোলনের অনুরোধ নেই।</div>';return;}
+const HISTORY_STATUS={pending:['যাচাইয়ের অপেক্ষায়','#b7791f'],paid:['পরিশোধিত','#16834b'],approved:['জমা সফল','#16834b'],rejected:['বাতিল / টাকা ফেরত','#c43d4b'],failed:['ব্যর্থ','#c43d4b']};
+const HISTORY_LABEL={deposit:'Deposit · জমা',withdrawal:'Withdrawal · উত্তোলন',ad:'বিজ্ঞাপন আয়',spin:'Spin আয়',task:'Micro Job আয়',referral:'Referral Bonus',refund:'Withdrawal Refund'};
+function renderHistory(items,rootId='history-list',emptyText='এখনো কোনো জমা বা উত্তোলনের রেকর্ড নেই।'){
+ const root=document.getElementById(rootId);if(!root)return;
+ if(!items.length){root.innerHTML='<div class="empty-state" style="text-align:center;padding:22px;color:#718096">'+emptyText+'</div>';return;}
  root.innerHTML=items.map(item=>{
-  const st=HISTORY_STATUS[item.status]||HISTORY_STATUS.pending,method=item.method==='nagad'?'Nagad':'bKash';
+  const st=HISTORY_STATUS[item.status]||HISTORY_STATUS.pending;
+  const title=item.type?HISTORY_LABEL[item.type]||'লেনদেন':(item.method==='nagad'?'Nagad':'bKash');
+  const amount=item.amount??item.payoutAmount;
   const when=item.createdAt?new Date(item.createdAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-  return '<div class="history-row"><div class="h-top"><span>'+escapeTaskHtml(method)+(item.account?' · '+escapeTaskHtml(item.account):'')+'</span><span>'+money(item.payoutAmount)+'</span></div><div class="h-sub">'+escapeTaskHtml(when)+' · ব্যালেন্স থেকে কাটা '+money(item.debitAmount)+'</div><div class="h-status" style="color:'+st[1]+'">'+st[0]+'</div>'+(item.reference?'<div class="h-sub">রেফারেন্স: '+escapeTaskHtml(item.reference)+'</div>':'')+(item.reason?'<div class="h-sub">কারণ: '+escapeTaskHtml(item.reason)+'</div>':'')+'</div>';
+  const account=item.account?' · '+escapeTaskHtml(item.account):'';
+  const detail=item.type==='withdrawal'?'উত্তোলন':item.type==='deposit'?'জমা':item.type?'আয়ের উৎস':'ব্যালেন্স থেকে কাটা '+money(item.debitAmount);
+  return '<div class="history-row"><div class="h-top"><span>'+title+account+'</span><span>'+money(amount)+'</span></div><div class="h-sub">'+escapeTaskHtml(when)+(detail?' · '+detail:'')+'</div><div class="h-status" style="color:'+st[1]+'">'+st[0]+'</div>'+(item.reference?'<div class="h-sub">রেফারেন্স: '+escapeTaskHtml(item.reference)+'</div>':'')+(item.reason?'<div class="h-sub">কারণ: '+escapeTaskHtml(item.reason)+'</div>':'')+'</div>';
  }).join('');
 }
 async function loadHistory(){
@@ -623,9 +633,17 @@ async function loadHistory(){
  if(!window.Telegram?.WebApp?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে ইতিহাস দেখা যাবে।</p>';return;}
  if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p>';
  try{
-  const data=await fetchWalletOverview();
-  renderAccountBalance(data.balance);applyReferralStats(data);renderHistory(data.withdrawals||[]);
+  const data=await fetchWalletOverview();renderAccountBalance(data.balance);applyReferralStats(data);
+  const items=[...(data.deposits||[]).map(item=>({...item,type:'deposit'})),...(data.withdrawals||[]).map(item=>({...item,type:'withdrawal',amount:item.payoutAmount}))].sort((a,b)=>b.createdAt-a.createdAt);
+  renderHistory(items);
  }catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">ইতিহাস লোড হয়নি। আবার চেষ্টা করুন।</p>';}
+}
+async function loadCollectionHistory(){
+ const root=document.getElementById('collection-history-list');
+ if(!window.Telegram?.WebApp?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে ইতিহাস দেখা যাবে।</p>';return;}
+ if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p>';
+ try{const data=await fetchWalletOverview();renderAccountBalance(data.balance);applyReferralStats(data);renderHistory(data.collectionHistory||[],'collection-history-list','এখনো কোনো আয়ের বা লেনদেনের রেকর্ড নেই。');}
+ catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">ইতিহাস লোড হয়নি। আবার চেষ্টা করুন।</p>';}
 }
 
 
