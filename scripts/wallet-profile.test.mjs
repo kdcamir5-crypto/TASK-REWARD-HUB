@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {IdentityStore,earningsForDay,walletOverview,setCustomName,readPublicConfig,listWithdrawalHistory} from '../workers/telegram-auth.mjs';
+import {IdentityStore,earningsForDay,walletOverview,setCustomName,readPublicConfig,listWithdrawalHistory,applyJoinReferral,readReferralStatus} from '../workers/telegram-auth.mjs';
 
 class Mem extends IdentityStore{
  constructor(){super('p',async()=>'t');this.db={};this.failIndex=false;}
  walk(path,create){const parts=String(path).split('/').filter(Boolean);let o=this.db;for(let i=0;i<parts.length-1;i++){if(typeof o[parts[i]]!=='object'||o[parts[i]]===null){if(!create)return [null,null];o[parts[i]]={};}o=o[parts[i]];}return [o,parts.at(-1)];}
  async get(path){const [o,k]=this.walk(path,false);return o&&o[k]!==undefined?structuredClone(o[k]):null;}
+ async linkedUid(telegramId){const uid=this.db.telegramIdentities?.[String(telegramId)]?.uid;if(!uid)throw Object.assign(new Error('not linked'),{code:'TELEGRAM_NOT_LINKED'});return uid;}
  setp(path,v){const [o,k]=this.walk(path,true);if(v===null)delete o[k];else o[k]=structuredClone(v);}
  async query(path,params){if(params.orderBy==='"uid"'&&this.failIndex)throw new Error('Index not defined');return structuredClone(this.db[path]||{});}
  async transaction(path,mutate){const cur=await this.get(path);const next=mutate(cur);if(next===undefined)return {committed:false,snapshot:cur};this.setp(path,next);return {committed:true,snapshot:await this.get(path)};}
@@ -52,4 +53,29 @@ test('public config only passes https links and short notice text',async()=>{
  s.db.appSettings={publicConfig:{notice:'Hello',facebookUrl:'https://facebook.com/x',telegramUrl:'http://insecure',whatsappUrl:'javascript:alert(1)'}};
  const c=await readPublicConfig(s);
  assert.equal(c.notice,'Hello');assert.equal(c.telegramUrl,undefined);assert.equal(c.whatsappUrl,undefined);assert.ok(c.facebookUrl.startsWith('https://facebook.com/x'));
+});
+
+test('join referral credits exactly 10 taka once and updates referrer stats',async()=>{
+ const s=new Mem();
+ s.db.telegramIdentities={'123456789':{uid:'REF'}};
+ s.db.users={REF:{balance:5,referrals:2,referralEarnings:20,profile:{referrals:2,referralEarnings:20}}};
+ const first=await applyJoinReferral(s,'NEW','987654321','123456789',now);
+ assert.deepEqual(first,{applied:true,duplicate:false,credited:true,amount:10});
+ const ref=await s.get('users/REF');
+ assert.equal(ref.balance,15);
+ assert.equal(ref.profile.referrals,3);
+ assert.equal(ref.profile.referralEarnings,30);
+ assert.equal(ref.referralCreditLedger.join_NEW.amount,10);
+ const duplicate=await applyJoinReferral(s,'NEW','987654321','123456789',now+1);
+ assert.equal(duplicate.credited,true);
+ assert.equal(duplicate.duplicate,true);
+ assert.equal((await s.get('users/REF')).balance,15);
+ const status=await readReferralStatus(s,'REF');
+ assert.deepEqual([status.referrals,status.referralEarnings,status.bonusPerReferral],[3,30,10]);
+});
+test('join referral rejects self-referral and does not credit a missing referrer',async()=>{
+ const s=new Mem();
+ assert.deepEqual(await applyJoinReferral(s,'NEW','987654321','987654321',now),{applied:false,reason:'SELF_REFERRAL'});
+ assert.deepEqual(await applyJoinReferral(s,'NEW2','987654322','123456789',now),{applied:false,reason:'REFERRER_NOT_FOUND'});
+ assert.equal(s.db.users,undefined);
 });
