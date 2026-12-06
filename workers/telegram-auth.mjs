@@ -573,6 +573,7 @@ export async function listWithdrawalHistory(store,uid){
   .map(([id,d])=>({id,status:['reviewing_rejected','processing'].includes(d.status)?'pending':String(d.status||'pending'),method:d.method==='nagad'?'nagad':'bkash',account:maskAccount(d.accountNumber),debitAmount:finiteNum(d.debitAmount),payoutAmount:finiteNum(d.payoutAmount),createdAt:finiteNum(d.createdAt),reference:d.status==='paid'&&typeof d.payoutReference==='string'?d.payoutReference.slice(0,100):'',reason:d.status==='rejected'&&typeof d.rejectionReason==='string'?d.rejectionReason.slice(0,200):''}))
   .sort((a,b)=>b.createdAt-a.createdAt).slice(0,20);
 }
+// User-scoped RTDB deposit records and combined earning ledger for wallet history.
 export async function listDepositHistory(store,uid){
  let node;
  try{node=await store.query('walletDeposits',{orderBy:'"uid"',equalTo:JSON.stringify(uid),limitToLast:'50'});}
