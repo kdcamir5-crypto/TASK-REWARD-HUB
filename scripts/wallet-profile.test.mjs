@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// Regression coverage for deposit, withdrawal and collection history.
 import {IdentityStore,earningsForDay,walletOverview,setCustomName,readPublicConfig,listWithdrawalHistory,applyJoinReferral,readReferralStatus} from '../workers/telegram-auth.mjs';
 
 class Mem extends IdentityStore{
