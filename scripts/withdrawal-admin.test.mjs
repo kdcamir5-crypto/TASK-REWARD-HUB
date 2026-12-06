@@ -63,31 +63,77 @@ test('admin verify action checks RTDB profile role without Firestore',async()=>{
 
 function withdrawalStore(seed,{transactionError=false}={}){
  const store=makeStore(seed);let counter=0;
+ const generic=store.transaction;
  store.call=async(path,method='GET',body)=>{
   if(method==='POST'&&path==='withdrawals'){const id='new-'+(++counter);store.data.withdrawals??={};store.data.withdrawals[id]=clone(body);return {name:id};}
   if(method==='PATCH'){const parts=path.split('/');const id=parts[1];store.data.withdrawals[id]={...(store.data.withdrawals[id]||{}),...clone(body)};return store.data.withdrawals[id];}
   return null;
  };
- store.transaction=async(path,mutate)=>{if(transactionError)throw new Error('simulated RTDB transaction error');return makeStore(store.data).transaction(path,mutate);};
+ store.transaction=async(path,mutate)=>{
+  if(path==='users/user-1/balance'){
+   if(transactionError)throw new Error('simulated RTDB transaction error');
+   const current=store.data.users['user-1'].balance;const next=mutate(current);
+   if(next===undefined)return {committed:false,snapshot:current};
+   store.data.users['user-1'].balance=next;return {committed:true,snapshot:next};
+  }
+  return generic(path,mutate);
+ };
+ store.linkedUid=async()=> 'user-1';
  return store;
 }
 async function callWithdraw(store,body){
  const handler=createHandler({store,accessToken:async()=>'test-access',verifyTelegram:async()=>({id:'123456789'})});
  const request=new Request('https://worker.test/withdraw',{method:'POST',headers:{Origin:'https://kdcamir5-crypto.github.io','Content-Type':'application/json'},body:JSON.stringify({...body,initData:'test'})});
- const response=await handler(request,env);return {status:response.status,data:await response.json()};
+ const response=await handler(request,env);return {status:response.status,data:await response.json(),headers:response.headers};
 }
+const good={packageId:'220',method:'bkash',accountName:'Test User',accountNumber:'01712345678'};
+const baseSeed=()=>({users:{'user-1':{balance:500,profile:{telegramUserId:'123456789'}}},telegramIdentities:{'123456789':{uid:'user-1',telegramUserId:'123456789'}},withdrawals:{}});
+
 test('withdraw request deducts balance and changes request from processing to pending on success',async()=>{
- const store=withdrawalStore({users:{'user-1':{balance:500,profile:{telegramUserId:'123456789'}}},telegramIdentities:{'123456789':{uid:'user-1',telegramUserId:'123456789'}},withdrawals:{}});
- store.linkedUid=async()=> 'user-1';
- store.transaction=async(path,mutate)=>{const current=store.data.users['user-1'].balance;const next=mutate(current);if(next===undefined)return {committed:false,snapshot:current};store.data.users['user-1'].balance=next;return {committed:true,snapshot:next};};
- const result=await callWithdraw(store,{packageId:'220',method:'bkash',accountName:'Test User',accountNumber:'01712345678'});
+ const store=withdrawalStore(baseSeed());
+ const result=await callWithdraw(store,good);
  assert.equal(result.status,200);assert.equal(result.data.ok,true);assert.equal(store.data.users['user-1'].balance,280);
  assert.equal(store.data.withdrawals['new-1'].status,'pending');assert.equal(store.data.withdrawals['new-1'].balanceAfter,280);
+ assert.equal(store.data.withdrawalLocks['user-1'].requestId,'new-1');assert.equal(store.data.withdrawalLocks['user-1'].busyUntil,0);
 });
-test('balance transaction failure marks withdrawal failed instead of leaving it stuck processing',async()=>{
- const store=withdrawalStore({users:{'user-1':{balance:500,profile:{telegramUserId:'123456789'}}},withdrawals:{}},{transactionError:true});
- store.linkedUid=async()=> 'user-1';
- const result=await callWithdraw(store,{packageId:'220',method:'bkash',accountName:'Test User',accountNumber:'01712345678'});
+test('balance transaction failure marks withdrawal failed and never leaks technical details to the user',async()=>{
+ const store=withdrawalStore(baseSeed(),{transactionError:true});
+ const result=await callWithdraw(store,good);
  assert.equal(result.status,503);assert.equal(result.data.code,'WITHDRAWAL_CHECKING');
+ assert.deepEqual(Object.keys(result.data).sort(),['code','ok']);
  assert.equal(store.data.withdrawals['new-1'].status,'failed');assert.equal(store.data.withdrawals['new-1'].lastError,'balance_transaction_failed');
+ assert.equal(store.data.withdrawalLocks['user-1'].busyUntil,0);
+});
+test('a second withdrawal is refused while the first is still pending, and the balance is charged only once',async()=>{
+ const store=withdrawalStore(baseSeed());
+ assert.equal((await callWithdraw(store,good)).status,200);
+ const second=await callWithdraw(store,good);
+ assert.equal(second.status,409);assert.equal(second.data.code,'WITHDRAWAL_ALREADY_PENDING');
+ assert.equal(store.data.users['user-1'].balance,280);assert.equal(Object.keys(store.data.withdrawals).length,1);
+});
+test('two simultaneous withdrawals: exactly one succeeds',async()=>{
+ const store=withdrawalStore(baseSeed());
+ const [a,b]=await Promise.all([callWithdraw(store,good),callWithdraw(store,good)]);
+ assert.deepEqual([a.status,b.status].sort(),[200,409]);
+ assert.equal(store.data.users['user-1'].balance,280);
+});
+test('a new withdrawal is allowed once the previous one is paid or rejected',async()=>{
+ const store=withdrawalStore(baseSeed());
+ assert.equal((await callWithdraw(store,good)).status,200);
+ store.data.withdrawals['new-1'].status='paid';
+ const next=await callWithdraw(store,good);
+ assert.equal(next.status,200);assert.equal(store.data.users['user-1'].balance,60);
+});
+test('a stale processing request does not block the user forever',async()=>{
+ const seed=baseSeed();seed.withdrawalLocks={'user-1':{requestId:'old-1',busyUntil:0}};
+ seed.withdrawals={'old-1':{uid:'user-1',status:'processing',createdAt:Date.now()-600000}};
+ const store=withdrawalStore(seed);
+ assert.equal((await callWithdraw(store,good)).status,200);
+});
+test('per-user rate limit blocks the 4th withdrawal attempt within an hour',async()=>{
+ const store=withdrawalStore(baseSeed());
+ const bad={...good,packageId:'999'};
+ for(let i=0;i<3;i++){const r=await callWithdraw(store,bad);assert.equal(r.status,400);assert.equal(r.data.code,'INVALID_WITHDRAWAL');}
+ const blocked=await callWithdraw(store,bad);
+ assert.equal(blocked.status,429);assert.equal(blocked.data.code,'RATE_LIMITED');assert.ok(Number(blocked.headers.get('Retry-After'))>0);
 });

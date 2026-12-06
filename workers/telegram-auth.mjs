@@ -8,6 +8,39 @@ export function base64url(bytes){return btoa(String.fromCharCode(...new Uint8Arr
 function bytes(s){try{return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}catch(_){fail('INVALID_TOKEN');}}
 function jsonPart(s){try{return JSON.parse(new TextDecoder().decode(bytes(s)));}catch(_){fail('INVALID_TOKEN');}}
 async function hmac(key,message){const k=await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-256'},false,['sign']);return crypto.subtle.sign('HMAC',k,encoder.encode(message));}
+// ---- Abuse protection --------------------------------------------------------
+// Telegram initData is accepted for one hour. The app shows a friendly "reopen the app" screen after that.
+export const INIT_DATA_MAX_AGE=3600;
+const IP_LIMIT_PER_MIN=600; // generous: many Bangladeshi mobile users share one carrier-NAT IP
+// Per-Telegram-user limits for sensitive actions: [maxRequests, windowMs]
+export const USER_RATE_RULES=Object.freeze({'/withdraw':[3,3600000],'/admin/balance-adjust':[30,60000],'/spin/claim':[10,600000],'/tasks/submit':[20,3600000],'/ads/session':[20,60000],'/profile/name':[10,3600000],'/login':[40,60000],'/link':[10,600000]});
+// 1) Cheap per-isolate IP limiter (no storage cost, best effort).
+const ipHits=new Map();
+export function ipLimited(ip,max=IP_LIMIT_PER_MIN,windowMs=60000,now=Date.now()){
+ if(!ip)return false;
+ if(ipHits.size>5000){for(const [k,v] of ipHits)if(v.reset<=now)ipHits.delete(k);if(ipHits.size>5000)ipHits.clear();}
+ const hit=ipHits.get(ip);
+ if(!hit||hit.reset<=now){ipHits.set(ip,{count:1,reset:now+windowMs});return false;}
+ hit.count++;return hit.count>max;
+}
+async function shortHash(text){const d=await crypto.subtle.digest('SHA-256',encoder.encode(String(text)));return Array.from(new Uint8Array(d).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');}
+// 2) Durable limiter shared by every Worker isolate, stored in RTDB at rateLimits/{scope}_{hash}.
+export async function enforceRateLimit(store,scope,id,max,windowMs,now=Date.now()){
+ const key=String(scope).replace(/[^A-Za-z0-9]/g,'-')+'_'+await shortHash(id);
+ const tx=await store.transaction('rateLimits/'+key,current=>{
+  if(!current||typeof current!=='object'||!(now-Number(current.w)<windowMs))return {w:now,n:1};
+  if(Number(current.n)>=max)return undefined;
+  return {w:current.w,n:Number(current.n)+1};
+ });
+ if(!tx.committed){const e=new AuthError('RATE_LIMITED',429);e.retryAfter=Math.max(1,Math.ceil((Number(tx.snapshot?.w||now)+windowMs-now)/1000));throw e;}
+}
+// Constant-time string comparison for secrets.
+export function safeEqual(a,b){
+ const x=encoder.encode(String(a??'')),y=encoder.encode(String(b??''));
+ let diff=x.length^y.length;
+ for(let i=0;i<Math.max(x.length,y.length);i++)diff|=(x[i]||0)^(y[i]||0);
+ return diff===0;
+}
 export async function verifyTelegram(raw,botToken,now=Math.floor(Date.now()/1000)){
  if(typeof raw!=='string'||!raw||raw.length>16384)fail('INVALID_TELEGRAM');
  const params=new URLSearchParams(raw),seen=new Set();for(const [key]of params){if(seen.has(key))fail('INVALID_TELEGRAM');seen.add(key);}
@@ -16,7 +49,7 @@ export async function verifyTelegram(raw,botToken,now=Math.floor(Date.now()/1000
  const secret=await hmac(encoder.encode('WebAppData'),botToken),key=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['verify']);
  const signature=Uint8Array.from(hash.match(/../g),h=>parseInt(h,16));
  if(!await crypto.subtle.verify('HMAC',key,signature,encoder.encode(check)))fail('INVALID_TELEGRAM');
- const issued=Number(params.get('auth_date'));if(!Number.isInteger(issued)||issued<=0||issued>now+30||now-issued>600)fail('TELEGRAM_EXPIRED');
+ const issued=Number(params.get('auth_date'));if(!Number.isInteger(issued)||issued<=0||issued>now+30||now-issued>INIT_DATA_MAX_AGE)fail('TELEGRAM_EXPIRED');
  let user;try{user=JSON.parse(params.get('user'));}catch(_){fail('INVALID_TELEGRAM');}
  if(!user||!Number.isSafeInteger(user.id)||user.id<=0||user.is_bot===true)fail('INVALID_TELEGRAM');
  return {id:String(user.id),firstName:typeof user.first_name==='string'?user.first_name.trim().slice(0,80):'',lastName:typeof user.last_name==='string'?user.last_name.trim().slice(0,80):'',username:typeof user.username==='string'?user.username.trim().slice(0,64):''}; // Usernames, unsafe initData and client-supplied UIDs are never identity proof.
@@ -89,14 +122,27 @@ export class IdentityStore{
   fail('UPSTREAM_UNAVAILABLE',503);
  }
  async findUidByTelegramId(id){
-  const users=await this.get('users')||{},found=[];
-  for(const [uid,node] of Object.entries(users)){
+  const matches=new Map();
+  const consider=(uid,node)=>{
    const profile=node&&node.profile&&typeof node.profile==='object'?node.profile:node;
-   if(String(profile?.telegramUserId??'')===id)found.push(uid);
-   if(found.length>1)fail('IDENTITY_CONFLICT',409);
+   if(String(profile?.telegramUserId??'')===id)matches.set(uid,node);
+  };
+  let indexed=true;
+  try{
+   // Indexed lookups (see .indexOn in database.rules.json): never download the whole users tree.
+   const lookups=[],values=[JSON.stringify(id)];
+   if(Number.isSafeInteger(Number(id)))values.push(String(Number(id)));
+   for(const field of ['profile/telegramUserId','telegramUserId'])for(const value of values)lookups.push(this.query('users',{orderBy:JSON.stringify(field),equalTo:value}));
+   for(const result of await Promise.all(lookups))for(const [uid,node] of Object.entries(result&&typeof result==='object'?result:{}))consider(uid,node);
+  }catch(_){indexed=false;}
+  if(!indexed){
+   // Safety net if the index query itself is unavailable: slow full scan (old behaviour).
+   const users=await this.get('users')||{};
+   for(const [uid,node] of Object.entries(users))consider(uid,node);
   }
-  if(found.length!==1)fail(found.length?'IDENTITY_CONFLICT':'TELEGRAM_NOT_LINKED',409);
-  return found[0];
+  if(matches.size>1)fail('IDENTITY_CONFLICT',409);
+  if(matches.size!==1)fail('TELEGRAM_NOT_LINKED',409);
+  return [...matches.keys()][0];
  }
  async linkedUid(id){
   const identity=await this.get('telegramIdentities/'+id);
@@ -302,31 +348,47 @@ async function submitWithdrawal(body,telegramId,store){
  const accountName=typeof body.accountName==="string"?body.accountName.trim():"";
  const accountNumber=typeof body.accountNumber==="string"?body.accountNumber.trim():"";
  if(!pack||!["bkash","nagad"].includes(method)||accountName.length<2||accountName.length>80||!/^01[3-9][0-9]{8}$/.test(accountNumber))fail("INVALID_WITHDRAWAL",400);
- const uid=await store.linkedUid(telegramId);
- const created=await store.call("withdrawals","POST",{
-  uid,method,accountName,accountNumber,packageId:String(body.packageId),
-  debitAmount:pack.debit,payoutAmount:pack.payout,status:"processing",createdAt:Date.now()
- });
- const key=created?.name;
- if(typeof key!=="string"||!key)fail("UPSTREAM_UNAVAILABLE",503);
- const balanceRef="users/"+uid+"/balance";
- let tx;
+ const uid=await store.linkedUid(telegramId),now=Date.now(),lockPath="withdrawalLocks/"+uid;
+ // One open withdrawal per user. The short mutex stops two simultaneous requests from both passing the check.
+ const mutex=await store.transaction(lockPath,current=>Number(current?.busyUntil||0)>now?undefined:{...(current&&typeof current==="object"?current:{}),busyUntil:now+30000});
+ if(!mutex.committed)fail("WITHDRAWAL_ALREADY_PENDING",409);
+ let lastRequestId=mutex.snapshot?.requestId||null;
  try{
-  tx=await store.transaction(balanceRef,current=>{
-   if(typeof current!=="number"||!Number.isFinite(current)||current<pack.debit)return;
-   return Number((current-pack.debit).toFixed(2));
+  if(lastRequestId){
+   const open=await store.get("withdrawals/"+lastRequestId);
+   const openStatus=open?.status,openAge=now-Number(open?.createdAt||0);
+   if(openStatus==="pending"||openStatus==="reviewing_rejected"||(openStatus==="processing"&&openAge<300000))fail("WITHDRAWAL_ALREADY_PENDING",409);
+  }
+  const created=await store.call("withdrawals","POST",{
+   uid,method,accountName,accountNumber,packageId:String(body.packageId),
+   debitAmount:pack.debit,payoutAmount:pack.payout,status:"processing",createdAt:Date.now()
   });
- }catch(error){
-  const diagnostic={status:"failed",lastError:"balance_transaction_failed",diagnosticCode:String(error?.code||error?.name||"unknown").slice(0,100),lastErrorHttpStatus:Number.isFinite(error?.httpStatus)?error.httpStatus:null,lastErrorDetail:String(error?.firebaseMessage||error?.message||'').slice(0,500),resolvedAt:Date.now()};
-  await store.call("withdrawals/"+key,"PATCH",diagnostic).catch(()=>{});
-  const diagnosticError=new AuthError("WITHDRAWAL_CHECKING",503);diagnosticError.diagnosticCode=diagnostic.diagnosticCode;diagnosticError.lastErrorHttpStatus=diagnostic.lastErrorHttpStatus;diagnosticError.lastErrorDetail=diagnostic.lastErrorDetail;throw diagnosticError;
+  const key=created?.name;
+  if(typeof key!=="string"||!key)fail("UPSTREAM_UNAVAILABLE",503);
+  lastRequestId=key;
+  const balanceRef="users/"+uid+"/balance";
+  let tx;
+  try{
+   tx=await store.transaction(balanceRef,current=>{
+    if(typeof current!=="number"||!Number.isFinite(current)||current<pack.debit)return;
+    return Number((current-pack.debit).toFixed(2));
+   });
+  }catch(error){
+   // Technical details stay on the server (RTDB record + Worker logs). They are never sent to the user.
+   const diagnostic={status:"failed",lastError:"balance_transaction_failed",diagnosticCode:String(error?.code||error?.name||"unknown").slice(0,100),lastErrorHttpStatus:Number.isFinite(error?.httpStatus)?error.httpStatus:null,lastErrorDetail:String(error?.firebaseMessage||error?.message||"").slice(0,500),resolvedAt:Date.now()};
+   await store.call("withdrawals/"+key,"PATCH",diagnostic).catch(()=>{});
+   console.error("[withdrawal debit failed]",{requestId:key,code:diagnostic.diagnosticCode,http:diagnostic.lastErrorHttpStatus});
+   fail("WITHDRAWAL_CHECKING",503);
+  }
+  if(!tx.committed){
+   await store.call("withdrawals/"+key,"PATCH",{status:"rejected",rejectionReason:"insufficient_balance",resolvedAt:Date.now()});
+   fail("INSUFFICIENT_BALANCE",409);
+  }
+  await store.call("withdrawals/"+key,"PATCH",{status:"pending",balanceAfter:tx.snapshot,debitedAt:Date.now()});
+  return {ok:true,requestId:key,balance:tx.snapshot,payoutAmount:pack.payout};
+ }finally{
+  await store.transaction(lockPath,()=>({requestId:lastRequestId,busyUntil:0})).catch(()=>{});
  }
- if(!tx.committed){
-  await store.call("withdrawals/"+key,"PATCH",{status:"rejected",rejectionReason:"insufficient_balance",resolvedAt:Date.now()});
-  fail("INSUFFICIENT_BALANCE",409);
- }
- await store.call("withdrawals/"+key,"PATCH",{status:"pending",balanceAfter:tx.snapshot,debitedAt:Date.now()});
- return {ok:true,requestId:key,balance:tx.snapshot,payoutAmount:pack.payout};
 }
 async function adminAdjustBalance(body,telegramId,env,store){
  const allowed=new Set(String(env.ADMIN_TELEGRAM_IDS||"").split(",").map(x=>x.trim()).filter(x=>/^\d{5,20}$/.test(x)));
@@ -440,7 +502,7 @@ export async function createMonetagAdSession(store,uid,telegramId,now=Date.now()
 }
 export async function monetagPostback(url,env,store,now=Date.now()){
  const p=url.searchParams,secret=p.get('secret')||'';
- if(!env.MONETAG_POSTBACK_SECRET||secret!==env.MONETAG_POSTBACK_SECRET)fail('POSTBACK_UNAUTHORIZED',401);
+ if(!env.MONETAG_POSTBACK_SECRET||!safeEqual(secret,env.MONETAG_POSTBACK_SECRET))fail('POSTBACK_UNAUTHORIZED',401);
  const ymid=p.get('ymid')||'';
  if(!/^[a-f0-9]{32}$/.test(ymid))fail('INVALID_POSTBACK',400);
  if(p.get('zone_id')!==MONETAG_ZONE_ID||!['impression','click'].includes(p.get('event_type'))||!['valued','non_valued'].includes(p.get('reward_event_type'))||p.get('request_var')!==MONETAG_REQUEST_VAR)fail('POSTBACK_INVALID_EVENT',400);
@@ -648,7 +710,7 @@ export async function handleTelegramStartWebhook(request,env,dependencies={}){
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const expected=typeof env.BOT_WEBHOOK_SECRET==='string'?env.BOT_WEBHOOK_SECRET:'';
  const supplied=request.headers.get('X-Telegram-Bot-Api-Secret-Token')||'';
- if(!expected||supplied!==expected)return json({ok:false,code:'WEBHOOK_UNAUTHORIZED'},401);
+ if(!expected||!safeEqual(supplied,expected))return json({ok:false,code:'WEBHOOK_UNAUTHORIZED'},401);
  if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))return json({ok:false,code:'SETUP_REQUIRED'},503);
  try{
   const update=await request.json();
@@ -714,7 +776,7 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  const allowedOrigins=[ORIGIN,'https://task-reward-hub-admin.pages.dev'];
  if(allowedOrigins.includes(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Access-Control-Allow-Headers']='Content-Type, Authorization';headers['Access-Control-Allow-Methods']='POST, GET, OPTIONS';}
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
- if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:14,storage:'rtdb',automaticBalanceRestore:true,automaticTelegramRegistration:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true,referralJoinRewards:true,telegramStartWebhook:true,telegramWebhookConfigured:!!env.BOT_WEBHOOK_SECRET,telegramWebAppConfigured:!!env.TELEGRAM_WEBAPP_URL,taskEndpoints:true,walletOverview:true,profileName:true,publicConfig:true});}
+ if(request.method==='GET'&&url.pathname==='/health'){let configured=true;try{serviceAccount(env);if(!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))configured=false;}catch(_){configured=false;}return reply({ok:true,service:'telegram-auth',configured,version:15,rateLimiting:true,storage:'rtdb',automaticBalanceRestore:true,automaticTelegramRegistration:true,dailyServerSpin:true,adminWithdrawals:true,monetagRewards:true,referralJoinRewards:true,telegramStartWebhook:true,telegramWebhookConfigured:!!env.BOT_WEBHOOK_SECRET,telegramWebAppConfigured:!!env.TELEGRAM_WEBAPP_URL,taskEndpoints:true,walletOverview:true,profileName:true,publicConfig:true});}
  if(request.method==='POST'&&url.pathname==='/telegram/webhook')return handleTelegramStartWebhook(request,env,dependencies);
  if(request.method==='GET'&&url.pathname==='/monetag/postback'){
   const p=url.searchParams;
@@ -725,28 +787,36 @@ export function createHandler(dependencies={}){return async(request,env)=>{
  if(!allowedOrigins.includes(origin))return reply({ok:false,code:'ORIGIN_DENIED'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(request.method!=='POST'||!['/login','/balance','/withdraw','/admin/balance-adjust','/admin/withdrawals','/admin/data','/link','/password-login','/spin/status','/spin/claim','/ads/session','/ads/status','/referral/status','/wallet/overview','/profile/name','/tasks/list','/tasks/submit','/public/config'].includes(url.pathname))return reply({ok:false,code:'NOT_FOUND'},404);
+ if(!dependencies.skipRateLimit&&ipLimited(request.headers.get('CF-Connecting-IP')||''))return new Response(JSON.stringify({ok:false,code:'RATE_LIMITED'}),{status:429,headers:{...headers,'Retry-After':'60'}});
  try{
   const sa=serviceAccount(env);if(url.pathname!=='/public/config'&&!/^\d+:[A-Za-z0-9_-]+$/.test(env.TELEGRAM_BOT_TOKEN||''))fail('SETUP_REQUIRED',503);
   const body=await bodyJson(request);if(!body||typeof body!=='object'||Array.isArray(body))fail('INVALID_REQUEST',400);
   const fetcher=dependencies.fetcher||fetch,access=dependencies.accessToken||(()=>oauth(sa,fetcher));
   const store=dependencies.store||new IdentityStore(PROJECT,access,fetcher);
+  // Verifies Telegram initData, then applies the per-user limit for this endpoint (if it has one).
+  const userRule=USER_RATE_RULES[url.pathname];
+  const verify=async raw=>{
+   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(raw,env.TELEGRAM_BOT_TOKEN);
+   if(userRule&&!dependencies.skipRateLimit)await enforceRateLimit(store,'u'+url.pathname,telegram.id,userRule[0],userRule[1]);
+   return telegram;
+  };
 
   // Public, non-sensitive notice/config is served independently of a user's wallet/profile state.
   if(url.pathname==='/public/config')return reply({ok:true,config:await readPublicConfig(store)});
 
   if(url.pathname==='/wallet/overview'||url.pathname==='/profile/name'){
-   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await verify(body.initData);
    const uid=await store.linkedUid(telegram.id);
    if(url.pathname==='/profile/name')return reply(await setCustomName(store,uid,body.name));
    return reply(await walletOverview(store,uid));
   }
   if(url.pathname==='/referral/status'){
-   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await verify(body.initData);
    const uid=await store.linkedUid(telegram.id);
    return reply({ok:true,...(await (dependencies.readReferralStatus||readReferralStatus)(store,uid))});
   }
   if(url.pathname==='/tasks/list'||url.pathname==='/tasks/submit'){
-   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await verify(body.initData);
    const uid=await store.linkedUid(telegram.id);
    if(url.pathname==='/tasks/list')return reply(await (dependencies.listUserTasks||listUserTasks)(store,uid));
    return reply(await (dependencies.submitUserTask||submitUserTask)(store,uid,body));
@@ -771,32 +841,40 @@ export function createHandler(dependencies={}){return async(request,env)=>{
    fail('INVALID_REQUEST',400);
   }
   if(url.pathname==='/withdraw'||url.pathname==='/admin/balance-adjust'){
-   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await verify(body.initData);
    if(url.pathname==='/withdraw')return reply(await submitWithdrawal(body,telegram.id,store));
    return reply(await adminAdjustBalance(body,telegram.id,env,store));
   }
   if(url.pathname==='/balance'){
-   const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await verify(body.initData);
    const uid=await store.linkedUid(telegram.id);
    const balance=await (dependencies.readBalance||readBalance)(uid,await access(),fetcher);
    return reply({ok:true,balance,config:await readPublicConfig(store)});
   }
   if(url.pathname==='/ads/session'||url.pathname==='/ads/status'){
-   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await verify(body.initData);
    const uid=await store.linkedUid(telegram.id);
    if(url.pathname==='/ads/session')return reply(await (dependencies.createMonetagAdSession||createMonetagAdSession)(store,uid,telegram.id));
    return reply(await (dependencies.monetagAdStatus||monetagAdStatus)(store,uid,typeof body.ymid==='string'?body.ymid:null));
   }
   if(url.pathname==='/spin/status'||url.pathname==='/spin/claim'){
-   const telegram=await (dependencies.verifyTelegram||verifyTelegram)(body.initData,env.TELEGRAM_BOT_TOKEN);
+   const telegram=await verify(body.initData);
    const uid=await store.linkedUid(telegram.id);
    const result=url.pathname==='/spin/status'
     ? await (dependencies.dailySpinStatus||dailySpinStatus)(store,uid)
     : await (dependencies.claimDailySpin||claimDailySpin)(store,uid);
    return reply({ok:true,...result});
   }
-  if(url.pathname==='/password-login')return reply(await passwordLogin(body,store,access,sa,fetcher,dependencies));
-  const telegram=await verifyTelegram(body.initData,env.TELEGRAM_BOT_TOKEN);
+  if(url.pathname==='/password-login'){
+   if(!dependencies.skipRateLimit){
+    const who=typeof body.username==='string'?body.username.toLowerCase().slice(0,40):'';
+    const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+    await enforceRateLimit(store,'pwip',ip+'|'+who,8,600000);
+    await enforceRateLimit(store,'pwuser',who||'none',20,3600000);
+   }
+   return reply(await passwordLogin(body,store,access,sa,fetcher,dependencies));
+  }
+  const telegram=await verify(body.initData);
   if(url.pathname==='/link'){
    const bearer=request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
    const claims=await (dependencies.verifyFirebase||verifyFirebase)(bearer,fetcher);
@@ -824,6 +902,13 @@ export function createHandler(dependencies={}){return async(request,env)=>{
   const referral=await (dependencies.readReferralStatus||readReferralStatus)(store,uid);
   const config=await readPublicConfig(store);
   return reply({ok:true,balance,...referral,referralReward,config});
- }catch(e){const responseData={ok:false,code:e?.code||(e instanceof AuthError?'SERVER_UNAVAILABLE':'SERVER_UNAVAILABLE')};if(e?.code==='WITHDRAWAL_CHECKING'){responseData.diagnosticCode=e.diagnosticCode||null;responseData.lastErrorHttpStatus=e.lastErrorHttpStatus||null;responseData.lastErrorDetail=String(e.lastErrorDetail||'').slice(0,500);}return reply(responseData,Number.isInteger(e?.status)?e.status:(e instanceof AuthError?e.status:503));}
+ }catch(e){
+  const status=Number.isInteger(e?.status)?e.status:(e instanceof AuthError?e.status:503);
+  const code=e instanceof AuthError||typeof e?.code==='string'?e.code:'SERVER_UNAVAILABLE';
+  // Only a short error code goes back to the client. Details are logged for Cloudflare observability.
+  if(status>=500)console.error('[request failed]',{path:url.pathname,code,status,upstream:e?.upstream||null,http:e?.httpStatus||null});
+  if(Number.isFinite(e?.retryAfter))headers['Retry-After']=String(e.retryAfter);
+  return reply({ok:false,code},status);
+ }
 };}
 export default {fetch:createHandler()};

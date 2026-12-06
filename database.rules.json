@@ -1,6 +1,9 @@
 {
   "rules": {
+    ".read": false,
+    ".write": false,
     "users": {
+      ".indexOn": ["telegramUserId", "profile/telegramUserId"],
       "$uid": {
         "balance": {
           ".read": "auth != null && auth.uid === $uid",
@@ -9,6 +12,9 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": false
       }
-    }
+    },
+    "withdrawals": { ".indexOn": ["uid"] },
+    "walletDeposits": { ".indexOn": ["uid"] },
+    "balanceAudit": { ".indexOn": ["uid"] }
   }
 }

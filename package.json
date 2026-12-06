@@ -1,0 +1,13 @@
+{
+  "name": "task-reward-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Task Reward Hub - Telegram Mini App (GitHub Pages) + Cloudflare Worker + Firebase Realtime Database",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node --check workers/telegram-auth.mjs && node --check workers/admin-rtdb.mjs && node scripts/check-frontend.mjs",
+    "test": "node --test scripts/admin-rtdb.test.mjs scripts/monetag.test.mjs scripts/wallet-profile.test.mjs scripts/withdrawal-admin.test.mjs scripts/security.test.mjs",
+    "verify": "npm run check && npm test"
+  }
+}

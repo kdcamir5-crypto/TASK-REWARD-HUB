@@ -5,203 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2051d5">
 <title>TASK REWARD HUB</title>
-<style>
-:root{--blue:#2051d5;--blue2:#2678ee;--purple:#6410dc;--purple2:#4b0bd0;--ink:#14213d;--muted:#8b9ab2;--bg:#f1f3f8;--green:#20ae80}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,"Noto Sans Bengali",Arial,sans-serif;color:var(--ink);background:#e9edf5}button{font:inherit;cursor:pointer;border:0}.app{width:100%;max-width:430px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;box-shadow:0 0 18px #15284a20;padding-bottom:100px;overflow:hidden}.page{display:none;min-height:calc(100vh - 100px)}.page.active{display:block}
-.home-head{height:70px;background:linear-gradient(110deg,#2456db,#1745c4);color:#fff;border-radius:0 0 22px 22px;display:flex;align-items:center;justify-content:center;padding:0 16px;box-shadow:0 5px 12px #163c9a35;position:relative}.home-head .brand{white-space:nowrap}.home-head .round-btn[aria-label="Notifications"]{position:absolute;right:16px}
-.round-btn{height:38px;width:38px;border-radius:50%;background:#ffffff20;border:1px solid #ffffff80;color:#fff;font-size:20px;display:grid;place-items:center}.brand{font-weight:900;font-size:21px;letter-spacing:.2px;display:flex;align-items:center;gap:7px}.brand-mark{font-size:24px}
-.home-content{padding:12px 11px 20px}.hero{height:145px;border-radius:17px;overflow:hidden;position:relative;background:radial-gradient(circle at 82% 40%,#ffdf40 0 7%,transparent 8%),linear-gradient(120deg,#ed2d20,#d80e36 48%,#f7b915);color:#fff;box-shadow:0 4px 10px #d42b3540;padding:12px 13px}
-.hero:before{content:"";position:absolute;width:180px;height:180px;border:15px solid #ffffff20;border-radius:50%;right:-35px;top:-75px}.hero:after{content:"";position:absolute;width:120px;height:120px;border:10px solid #ffffff20;border-radius:50%;left:-50px;bottom:-85px}
-.hero-tag{font-size:10px;font-weight:900;background:#fff000;color:#3b1720;border-radius:20px;padding:3px 10px;display:inline-block;transform:rotate(-2deg)}.hero h1{font-size:28px;line-height:1;margin:4px 0 1px;font-weight:1000;text-shadow:2px 2px #7c1226}.hero h2{font-size:13px;margin:0;font-weight:900;color:#fff7bd}.hero p{font-size:10px;margin:6px 0 0;font-weight:800}.hero-cta{position:absolute;right:11px;bottom:12px;background:#fff000;color:#a30d22;padding:5px 12px;border-radius:20px;font-size:10px;font-weight:1000;z-index:1;border:0;cursor:pointer}.hero-stamp{position:absolute;right:23px;top:15px;font-size:38px;filter:drop-shadow(1px 2px 2px #76152d)}
-.balance{height:143px;margin-top:9px;border-radius:21px;background:linear-gradient(115deg,#7013d9,#4c0bd4);color:white;padding:13px 14px;position:relative;box-shadow:0 10px 18px #5a17ca35;overflow:hidden}.balance:after{content:"";position:absolute;width:145px;height:145px;border-radius:50%;background:#ffffff0d;right:-28px;top:-48px}.balance-label{font-size:11px;color:#e5d4ff;font-weight:700}.balance-amount{font-size:28px;font-weight:950;line-height:1.3}.bonus{font-size:10px;background:#ffffff24;border:1px solid #ffffff45;border-radius:20px;padding:4px 9px;display:inline-block;margin-top:2px}.money-art{position:absolute;right:13px;top:8px;font-size:48px;filter:drop-shadow(0 4px 4px #28006a80)}.balance-actions{display:flex;gap:9px;position:absolute;left:14px;right:14px;bottom:10px}.pill-btn{height:38px;flex:1;border-radius:24px;background:#fff;color:#5b11d0;font-weight:850;font-size:13px;box-shadow:0 4px 9px #26005b30}.pill-btn.outline{background:#ffffff20;border:1px solid #ffffff55;color:#fff}.withdraw-inline-logo{width:20px;height:20px;object-fit:contain;vertical-align:middle;border-radius:5px}.wallet-actions .withdraw-inline-logo{width:19px;height:19px;vertical-align:middle;border-radius:5px}
-.section-card{background:#fff;border-radius:17px;padding:14px 12px 16px;margin-top:12px;box-shadow:0 5px 14px #172d5010}.section-title{display:flex;align-items:center;gap:9px;justify-content:center;font-weight:850;font-size:14px;color:#111e35;margin-bottom:16px}.section-title:before,.section-title:after{content:"";height:2px;background:#4775ff;flex:1}.group-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.group-item{height:76px;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:800;border:1px solid}.group-item .g-icon{height:39px;width:39px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 3px 7px #00000012;font-size:24px}.group-item .g-icon img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}.group-item .g-icon.support-logo{overflow:hidden;padding:0}.telegram{background:#e6f3ff;border-color:#a8d5ff;color:#1679b6}.support{background:#f1e7ff;border-color:#d9baff;color:#792bd2}.facebook{background:#e8efff;border-color:#b5ccff;color:#2165db}.youtube{background:#ffe9eb;border-color:#ffb9c0;color:#e11b35}
-.project-grid{display:flex;gap:19px;padding:0 7px}.project{width:65px;text-align:center;font-size:11px;font-weight:850}.project-icon{width:63px;height:63px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:29px;border:5px solid #d4f59a;box-shadow:0 4px 9px #00000012;margin:0 auto 5px}.project:nth-child(2) .project-icon{border-color:#b8d7ff}
-.page-head{height:82px;background:linear-gradient(110deg,#1d4ecb,#2878ed);border-radius:0 0 22px 22px;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 5px 12px #163c9a25}.back{position:absolute;left:17px;top:21px;width:38px;height:38px;border-radius:50%;background:#ffffff20;border:1px solid #ffffff70;color:white;font-size:21px}.page-heading{text-align:center;font-size:23px;font-weight:900;line-height:1.15}.page-sub{font-size:12px;font-weight:650;margin-top:3px;color:#e5edff}
-.ads-content{padding:14px 15px 22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:15px}.stat{height:70px;background:#fff;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 10px #172d500b}.stat strong{font-size:17px;color:#1645c1}.stat span{font-size:11px;color:#63738e;margin-top:3px}.ad-row{height:74px;background:#fff;border-radius:16px;margin-bottom:12px;padding:0 12px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 12px #172d500d}.globe{width:50px;text-align:center;font-size:25px;color:#2d69ec}.ad-info{flex:1}.ad-info strong{font-size:14px;display:block}.ad-info span{font-size:12px;color:#50617d;display:block;margin-top:4px}.earn-btn{height:39px;padding:0 15px;border-radius:24px;background:linear-gradient(120deg,#2cbf8d,#159b73);color:#fff;font-size:13px;font-weight:900;box-shadow:0 4px 10px #16a57935}
-.wallet-content{padding:14px 17px 20px;background:linear-gradient(180deg,#f2edff,#eae3fb)}.wallet-balance{height:143px;border-radius:22px;background:linear-gradient(110deg,#7011d8,#4d0bd2);color:#fff;padding:13px 16px;position:relative;overflow:hidden;box-shadow:0 9px 18px #5513c733}.wallet-balance:after{content:"";position:absolute;right:-18px;top:-50px;width:160px;height:160px;border-radius:50%;background:#ffffff0d}.wallet-balance small{font-size:13px;font-weight:750}.wallet-balance strong{display:block;font-size:29px;font-weight:950;margin-top:1px}.wallet-art{position:absolute;right:10px;top:5px;font-size:53px}.wallet-actions{display:flex;gap:10px;position:absolute;left:16px;right:16px;bottom:11px}.wallet-actions button{height:39px;border-radius:23px;flex:1;background:#fff;color:#5910ce;font-weight:850}.wallet-actions button+button{background:#ffffff20;color:#fff;border:1px solid #ffffff50}
-.wallet-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:15px 0 23px}.tool{height:112px;background:#fff;border-radius:25px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 12px #26105c0b;text-align:center}.tool-icon{width:54px;height:54px;border-radius:50%;border:4px solid #eee2ff;background:#fff;display:grid;place-items:center;font-size:26px;box-shadow:0 2px 7px #0000000c}.tool:nth-child(2) .tool-icon{border-color:#ffe0c7}.tool:nth-child(3) .tool-icon{border-color:#e6caff}.tool:nth-child(4) .tool-icon{border-color:#cde4ff}.tool b{font-size:11px;margin-top:5px}.tool small{font-size:9px;color:#9aa5b8;margin-top:1px}
-.earning-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:850;margin:0 0 12px}.earning-head a{font-size:12px;color:#1685a6;text-decoration:none}.earning-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.earning-card{height:118px;border-radius:23px;background:#fff;padding:14px 14px;box-shadow:0 5px 13px #26105c0b;display:flex;flex-direction:column;justify-content:space-between}.earning-card .mini{height:32px;width:32px;border-radius:12px;background:#e8fff5;display:grid;place-items:center;color:#159c72;font-size:16px}.earning-card:nth-child(2) .mini{background:#fff2e8;color:#ef762f}.earning-card:nth-child(3) .mini{background:#edf4ff;color:#4779ff}.earning-card:nth-child(4) .mini{background:#f6edff;color:#a14be9}.earning-card span{font-size:12px;font-weight:750;color:#166c70}.earning-card:nth-child(2) span{color:#d54c26}.earning-card:nth-child(3) span{color:#3a67e7}.earning-card:nth-child(4) span{color:#8b35d5}.earning-card strong{font-size:16px;color:#0ca878}.earning-card:nth-child(2) strong{color:#f04f21}.earning-card:nth-child(3) strong{color:#3266f0}.earning-card:nth-child(4) strong{color:#8b36dd}
-.bottom-nav{height:78px;position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,430px);background:#fff;border-top:1px solid #edf0f3;box-shadow:0 -4px 18px rgba(0,0,0,.06);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:7px 5px max(7px,env(safe-area-inset-bottom));font-family:Inter,system-ui,-apple-system,sans-serif}
-.bottom-nav .nav-item{position:relative;min-width:0;height:60px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:#4b5563;font-family:inherit;font-size:10px;font-weight:650;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.bottom-nav .nav-inner{position:relative;width:100%;max-width:76px;height:55px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:background .28s ease,box-shadow .28s ease,transform .28s ease}
-.bottom-nav .nav-icon{position:relative;width:24px;height:24px;border-radius:0;display:grid;place-items:center;font-size:0;transition:color .28s ease,transform .28s ease}
-.bottom-nav .nav-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bottom-nav .nav-label{font-size:10px;line-height:1.15;white-space:nowrap;color:#4b5563;font-weight:650;transition:color .28s ease}
-.bottom-nav .nav-dot{position:absolute;top:1px;width:5px;height:5px;border-radius:50%;transition:opacity .22s ease,transform .22s ease}
-.bottom-nav .nav-item[data-page="home"] .nav-icon{color:#10b981}.bottom-nav .nav-item[data-page="ads"] .nav-icon{color:#3b82f6}.bottom-nav .nav-item[data-page="wallet"] .nav-icon{color:#f59e0b}.bottom-nav .nav-item[data-page="microjob"] .nav-icon{color:#8b5cf6}.bottom-nav .nav-item[data-page="profile"] .nav-icon{color:#06a67a}
-.bottom-nav .nav-item[data-page="home"] .nav-dot{background:#10b981}.bottom-nav .nav-item[data-page="ads"] .nav-dot{background:#3b82f6}.bottom-nav .nav-item[data-page="wallet"] .nav-dot{background:#f59e0b}.bottom-nav .nav-item[data-page="microjob"] .nav-dot{background:#8b5cf6}.bottom-nav .nav-item[data-page="profile"] .nav-dot{background:#06a67a}
-.bottom-nav .nav-item.active .nav-inner{background:linear-gradient(135deg,#10B981 0%,#0D9488 100%);box-shadow:0 4px 13px rgba(16,185,129,.28);transform:translateY(-2px)}
-.bottom-nav .nav-item.active .nav-icon{color:#fff!important;transform:translateY(-1px)}
-.bottom-nav .nav-item.active .nav-label{color:#fff;font-weight:800}
-.bottom-nav .nav-item.active .nav-dot{opacity:0;transform:scale(0)}
-.bottom-nav .nav-item:active .nav-inner{transform:scale(.95)}
-@media(max-width:360px){.bottom-nav{padding-left:3px;padding-right:3px}.bottom-nav .nav-inner{max-width:68px}.bottom-nav .nav-label{font-size:9px}}.telegram-handle{text-align:center;background:#fff;color:#47536b;font-size:12px;padding:10px 0 9px;margin-bottom:0}
-.placeholder{padding:24px 16px}.placeholder-card{background:#fff;border-radius:18px;padding:25px;text-align:center;color:#697891}
-.toast{position:fixed;z-index:30;left:50%;bottom:88px;transform:translate(-50%,20px);background:#17233c;color:#fff;border-radius:22px;padding:10px 16px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
-@media(min-width:500px){body{padding:12px 0}.app{min-height:calc(100vh - 24px);border-radius:16px}.bottom-nav{bottom:12px;border-radius:0 0 16px 16px}}
-
-/* Micro Job and Profile reference layouts */
-.micro-content{padding:14px 15px 28px;background:#f4f6f9;min-height:calc(100vh - 151px)}
-.job-card{height:88px;background:#fff;border-radius:19px;margin-bottom:13px;padding:0 12px;display:flex;align-items:center;gap:11px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
-.job-app-icon{width:59px;height:59px;flex:0 0 59px;border-radius:15px;display:grid;place-items:center;font-size:30px;background:linear-gradient(145deg,#e7f5ff,#c9e8ff);box-shadow:inset 0 0 0 1px #dcebf8}
-.job-card:nth-child(2) .job-app-icon{background:linear-gradient(145deg,#fff1df,#ffe0b8)}
-.job-card:nth-child(3) .job-app-icon{background:linear-gradient(145deg,#f0e8ff,#dcd0ff)}
-.job-card:nth-child(4) .job-app-icon{background:linear-gradient(145deg,#e4fff1,#c9f5dc)}
-.job-card:nth-child(5) .job-app-icon{background:linear-gradient(145deg,#ffe9ef,#ffd1dd)}
-.job-info{min-width:0;flex:1}
-.job-info strong{display:block;font-size:13px;font-weight:800;color:#1e242b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.job-info span{display:block;font-size:11px;color:#6c757d;margin-top:6px}
-.job-reward{flex:0 0 auto;min-width:76px;height:39px;padding:0 12px;border-radius:999px;background:#1fa063;color:#fff;font-size:13px;font-weight:850;box-shadow:0 4px 10px #1fa06330}
-.support-float{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 18px),18px);bottom:84px;width:54px;height:54px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:31px}
-.profile-head{height:264px;background:linear-gradient(125deg,#1a4bd8,#1d56e8);border-radius:0 0 27px 27px;color:#fff;position:relative;text-align:center;padding:15px 16px 25px;box-shadow:0 5px 13px #163c9a25}
-.profile-head .back{top:17px}
-.profile-title{font-size:22px;font-weight:900;padding-top:1px}
-.profile-avatar-wrap{width:94px;height:94px;border-radius:50%;background:#f0e8dc;border:4px solid #f4f0e9;margin:17px auto 8px;position:relative;display:grid;place-items:center;box-shadow:0 4px 10px #092c8a45}
-.profile-avatar{font-size:48px;line-height:1}
-.camera-badge{position:absolute;right:-2px;bottom:0;width:27px;height:27px;border-radius:50%;background:#20a66b;border:3px solid #fff;display:grid;place-items:center;font-size:12px}
-.profile-name{font-family:Georgia,"Times New Roman",serif;font-size:25px;font-weight:900;letter-spacing:1.3px;text-shadow:0 1px 2px #092c8a50}
-.profile-id{font-size:12px;font-weight:700;margin-top:3px;color:#e7edff}
-.profile-content{padding:0 15px 28px;background:#f3f5f8;min-height:calc(100vh - 150px)}
-.profile-balance{height:83px;position:relative;margin:-1px 0 14px;background:#fff;border-radius:18px;box-shadow:0 4px 12px rgba(0,0,0,.05);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.profile-balance strong{font-size:27px;font-weight:900;color:#111827;line-height:1.15}
-.profile-balance span{font-size:12px;color:#6b7280;margin-top:3px}
-.profile-menu{background:#fff;border-radius:18px;padding:3px 13px;box-shadow:0 4px 13px rgba(0,0,0,.045);border:1px solid #f0f2f5}
-.profile-row{width:100%;height:72px;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;border-bottom:1px solid #eef1f5;padding:0 1px}
-.profile-row:last-child{border-bottom:0}
-.menu-icon{width:43px;height:43px;flex:0 0 43px;border-radius:12px;display:grid;place-items:center;font-size:21px;font-weight:800}
-.menu-icon.edit{background:#eef2ff;color:#5145cd}.menu-icon.withdraw{background:#fce7f3;color:#db2777}.menu-icon.history{background:#e6f7ee;color:#15945a}.menu-icon.refer{background:#ebf3ff;color:#2563eb}.menu-icon.support{background:#edf4fa;color:#3977a8}
-.menu-copy{min-width:0;flex:1}.menu-copy strong{display:block;font-size:13px;color:#1f2937;font-weight:800}.menu-copy span{display:block;font-size:11px;color:#6b7280;margin-top:4px}
-.menu-arrow{font-size:24px;color:#aeb7c4;font-weight:400;padding-right:3px}
-.social-floats{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 17px),17px);bottom:83px;display:flex;flex-direction:column;gap:9px}
-.social-floats button{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:21px;font-weight:900;box-shadow:0 3px 10px #15284a30}
-.social-floats .yt{background:#dc2626}.social-floats .tg{background:#2aabee}.social-floats .hide{background:#f05a28}
-@media(min-width:500px){.support-float,.social-floats{right:calc((100vw - 430px)/2 + 18px)}}
-
-
-.user-task-content{padding:14px 14px 30px;background:#f3f5f8;min-height:calc(100vh - 151px)}
-.user-task-panel{background:#fff9f4;border:1.5px solid #22a05b;border-radius:22px;padding:17px 12px 15px;box-shadow:0 4px 13px rgba(0,0,0,.035)}
-.instruction-icon{width:43px;height:43px;border-radius:14px;margin:0 auto 7px;display:grid;place-items:center;color:#16a34a;font-size:25px;background:#e7f8ec}
-.instruction-title{text-align:center;color:#16a34a;font-size:17px;font-weight:900;margin-bottom:7px}
-.instruction-copy{text-align:center;color:#374151;font-size:12px;line-height:1.65;padding:0 5px 13px}
-.instruction-divider{height:1px;background:#e5e7eb;margin:0 1px 14px}
-.user-task-card{background:#fff;border:1.2px solid #f5b869;border-radius:18px;padding:12px 11px 11px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,.04)}
-.user-task-top{display:flex;align-items:center;gap:9px;min-width:0}
-.user-task-logo{width:47px;height:47px;flex:0 0 47px;border-radius:12px;background:#e8f3ff;display:grid;place-items:center;font-size:25px;color:#2583cf}
-.user-task-name{min-width:0;flex:1;font-size:13px;line-height:1.35;font-weight:850;color:#1f2937}
-.user-task-reward{flex:0 0 auto;border-radius:999px;background:#dcfce7;color:#15803d;font-size:12px;font-weight:900;padding:7px 10px;white-space:nowrap}
-.user-task-meta{display:flex;justify-content:space-between;gap:8px;color:#6b7280;font-size:10px;margin:11px 1px 8px}
-.user-task-meta span{white-space:nowrap}
-.user-task-progress{height:8px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:0 1px 11px}
-.user-task-progress span{display:block;height:100%;border-radius:999px;background:#16a34a}
-.user-task-join{width:100%;height:47px;border-radius:14px;background:#1a4bd8;color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px}
-.user-task-support{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 18px),18px);bottom:84px;width:54px;height:54px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:31px}
-.project.user-task-project{cursor:pointer}
-@media(min-width:500px){.user-task-support{right:calc((100vw - 430px)/2 + 18px)}}
-
-
-/* Wallet > Withdraw page */
-.withdraw-page{background:#f3f4f8;min-height:calc(100vh - 69px);padding-bottom:24px}
-.withdraw-head{height:104px;background:linear-gradient(110deg,#1a4bd8,#1d56e8);border-radius:0 0 26px 26px;color:#fff;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 5px 13px #163c9a25}
-.withdraw-head .back{top:18px;left:16px}
-.withdraw-heading{font-size:22px;font-weight:900;line-height:1.15}.withdraw-sub{font-size:12px;font-weight:650;color:#e7edff;margin-top:4px}
-.withdraw-brand{position:absolute;right:17px;top:17px;width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:#ffffff24;border:2px solid #ffffffa8;box-shadow:0 0 0 3px #ffffff22;font-size:21px}
-.withdraw-content{padding:0 15px 25px}
-.withdraw-balance{height:119px;margin:14px 0 17px;border-radius:20px;background:linear-gradient(115deg,#5b21b6,#7c3aed);color:#fff;padding:19px 17px;position:relative;overflow:hidden;box-shadow:0 8px 17px #5b21b638}
-.withdraw-balance:after{content:"";position:absolute;width:145px;height:145px;border-radius:50%;right:-30px;top:-48px;background:#ffffff12}
-.withdraw-balance small{font-size:12px;font-weight:700;color:#eee5ff}.withdraw-balance strong{display:block;font-size:29px;font-weight:950;margin-top:5px;line-height:1.2}
-.withdraw-money-art{position:absolute;right:14px;top:20px;font-size:49px;filter:drop-shadow(0 5px 4px #32106b80)}
-.withdraw-section-title{font-size:14px;font-weight:850;color:#394150;margin:0 0 10px}
-.withdraw-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}
-.withdraw-method{min-width:0;min-height:76px;border:1.5px solid #e7e8ef;border-radius:16px;background:#fff;padding:10px 8px;display:flex;align-items:center;gap:8px;text-align:left;box-shadow:0 3px 9px #1c25400a}
-.withdraw-method.selected{border:2px solid #5b21b6;box-shadow:0 4px 12px #5b21b61c}
-.method-icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#fff0f6;display:grid;place-items:center;color:#d81b70;font-size:23px;font-weight:900}
-.withdraw-method.recharge .method-icon{background:#eaf2ff;color:#3267d8}.method-icon.nagad-logo{background:#fff;padding:4px;overflow:hidden}.method-icon.nagad-logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:8px}.method-icon.bkash-logo{background:#fff;padding:4px;overflow:hidden}.method-icon.bkash-logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:8px}
-.method-copy{min-width:0}.method-copy strong{display:block;font-size:12px;color:#202638;font-weight:900;line-height:1.25}.method-copy small{display:block;font-size:10px;color:#7b8495;margin-top:4px;white-space:nowrap}
-.withdraw-form-card{background:#fff;border-radius:22px;padding:17px 14px 15px;box-shadow:0 5px 15px #20284a0d}
-.withdraw-label{display:block;font-size:13px;font-weight:800;color:#293044;margin:0 0 7px}
-.withdraw-input-wrap{height:48px;border-radius:14px;background:#eef0f6;display:flex;align-items:center;gap:10px;padding:0 13px;margin-bottom:14px;color:#8790a2}
-.withdraw-input-wrap span{font-size:18px;flex:0 0 auto}.withdraw-input-wrap input{border:0;outline:0;background:transparent;width:100%;height:100%;font:500 13px Inter,system-ui,sans-serif;color:#202638}
-.withdraw-input-wrap input::placeholder{color:#929bad;opacity:1}
-.withdraw-package-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.withdraw-package{min-height:100px;border:1.5px solid #e4e5ed;border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 4px;box-shadow:0 3px 9px #1d24400a}
-.withdraw-package.selected{border:2px solid #5b21b6;background:#faf7ff;box-shadow:0 4px 12px #5b21b61b}
-.withdraw-package strong{font-size:21px;line-height:1.1;font-weight:950;color:#24133f}.withdraw-package .fee{font-size:11px;font-weight:750;color:#ed8a24}.withdraw-package .get{font-size:11px;font-weight:900;color:#15945a}
-.withdraw-help{font-size:10px;color:#8b93a3;margin:9px 1px 13px}
-.withdraw-submit{height:52px;width:100%;border-radius:999px;background:linear-gradient(110deg,#5b21b6,#7c3aed);color:#fff;font-size:15px;font-weight:900;box-shadow:0 7px 15px #6425c13d}
-.withdraw-build{text-align:center;font-size:10px;color:#a0a5b2;margin-top:11px}
-.withdraw-support{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 18px),18px);bottom:84px;width:52px;height:52px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:29px}
-@media(max-width:360px){.withdraw-method{padding:8px 6px;gap:6px}.method-icon{width:36px;height:36px;flex-basis:36px}.method-copy strong{font-size:11px}.method-copy small{font-size:9px}.withdraw-content{padding-left:12px;padding-right:12px}}
-@media(min-width:500px){.withdraw-support{right:calc((100vw - 430px)/2 + 18px)}}
-
-
-.spin-page{background:#f3f5f8;min-height:calc(100vh - 70px);padding-bottom:28px}.spin-head{height:108px;background:linear-gradient(110deg,#1a4bd8,#1d56e8);border-radius:0 0 26px 26px;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;text-align:center;box-shadow:0 5px 13px #163c9a24}.spin-head .back{top:18px;left:16px}.spin-title{font-size:23px;font-weight:900;line-height:1.1}.spin-subtitle{font-size:12px;font-weight:650;margin-top:5px;color:#e8efff}.spin-logo{position:absolute;right:17px;top:16px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff2e8;border:3px solid #ffe1c7;box-shadow:0 0 0 3px #ffffff42;color:#1d4ed8;font-size:23px}.spin-content{padding:15px 15px 28px}.spin-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spin-stat{height:98px;background:#fff;border-radius:18px;box-shadow:0 4px 12px #18254a0a;display:flex;flex-direction:column;align-items:center;justify-content:center}.spin-stat small{font-size:11px;font-weight:800;color:#8a91a1;letter-spacing:.7px}.spin-stat strong{font-size:24px;font-weight:950;margin-top:4px;line-height:1.1}.spin-stat .balance-value{color:#16a34a}.spin-stat .free-value{color:#1d4ed8;font-size:27px}.spin-stat em{font-size:10px;font-style:normal;font-weight:800;color:#f97316;margin-top:3px}.spin-winner{height:48px;margin:14px 0 13px;border-radius:999px;background:#f1f4ff;border:1px solid #e1e7ff;display:flex;align-items:center;gap:9px;padding:0 12px;box-shadow:0 3px 9px #243a7a08;font-size:11px;font-weight:700;color:#374151;white-space:nowrap;overflow:hidden}.spin-winner-badge{width:28px;height:28px;flex:0 0 28px;border-radius:50%;display:grid;place-items:center;background:#1d4ed8;color:#fff;font-size:14px;font-weight:900}.spin-winner strong{color:#15803d;font-size:12px}.spin-wheel-area{display:flex;justify-content:center;align-items:center;padding:10px 0 14px}.spin-wheel-wrap{position:relative;width:min(78vw,310px);aspect-ratio:1;display:grid;place-items:center}.spin-pointer{position:absolute;z-index:4;top:-4px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid #1a4bd8;filter:drop-shadow(0 3px 2px #162d6b45)}.spin-wheel{width:100%;height:100%;border-radius:50%;border:8px solid #1a4bd8;box-shadow:0 7px 18px #183b8a30,inset 0 0 0 3px #ffffffb8;position:relative;background:conic-gradient(#ef4444 0deg 45deg,#f59e0b 45deg 90deg,#10b981 90deg 135deg,#3b82f6 135deg 180deg,#ec4899 180deg 225deg,#8b5cf6 225deg 270deg,#14b8a6 270deg 315deg,#f97316 315deg 360deg);transition:transform 5s cubic-bezier(.12,.72,.12,1);overflow:hidden}.spin-wheel:after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from -1deg,#ffffffd9 0deg 1deg,transparent 1deg 44deg,#ffffffd9 44deg 45deg);pointer-events:none}.spin-wheel-label{position:absolute;z-index:2;left:50%;top:50%;width:42px;margin-left:-21px;margin-top:-10px;text-align:center;color:#fff;font-size:15px;font-weight:950;text-shadow:0 2px 3px #17203370}.spin-wheel-label:nth-child(1){transform:rotate(22.5deg) translateY(-103px) rotate(-22.5deg)}.spin-wheel-label:nth-child(2){transform:rotate(67.5deg) translateY(-103px) rotate(-67.5deg)}.spin-wheel-label:nth-child(3){transform:rotate(112.5deg) translateY(-103px) rotate(-112.5deg)}.spin-wheel-label:nth-child(4){transform:rotate(157.5deg) translateY(-103px) rotate(-157.5deg)}.spin-wheel-label:nth-child(5){transform:rotate(202.5deg) translateY(-103px) rotate(-202.5deg)}.spin-wheel-label:nth-child(6){transform:rotate(247.5deg) translateY(-103px) rotate(-247.5deg)}.spin-wheel-label:nth-child(7){transform:rotate(292.5deg) translateY(-103px) rotate(-292.5deg)}.spin-wheel-label:nth-child(8){transform:rotate(337.5deg) translateY(-103px) rotate(-337.5deg)}.spin-center{position:absolute;z-index:5;width:76px;height:76px;border-radius:50%;background:#fff;border:5px solid #1d4ed8;color:#1d4ed8;font-size:16px;font-weight:950;box-shadow:0 3px 9px #173b8540}.spin-now{width:100%;height:51px;border-radius:16px;background:linear-gradient(110deg,#fbbf24,#f97316);color:#fff;font-size:16px;font-weight:950;letter-spacing:.4px;box-shadow:0 7px 14px #f9731635}.spin-now:disabled,.spin-center:disabled{opacity:.6}.spin-rules{margin-top:16px;background:#fff;border-radius:20px;padding:16px;box-shadow:0 4px 14px #18254a0d}.spin-rules-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:#202b3d;margin-bottom:10px}.spin-info{width:21px;height:21px;border-radius:50%;background:#e8efff;color:#1d4ed8;display:grid;place-items:center;font-size:14px;font-weight:950}.spin-rules ul{margin:0;padding-left:19px;color:#374151;font-size:11px;line-height:1.55}.spin-rules li+li{margin-top:7px}.spin-support{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 17px),17px);bottom:84px;width:51px;height:51px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:28px}@media(max-width:360px){.spin-content{padding-left:12px;padding-right:12px}.spin-wheel-wrap{width:min(78vw,280px)}.spin-wheel-label:nth-child(1){transform:rotate(22.5deg) translateY(-91px) rotate(-22.5deg)}.spin-wheel-label:nth-child(2){transform:rotate(67.5deg) translateY(-91px) rotate(-67.5deg)}.spin-wheel-label:nth-child(3){transform:rotate(112.5deg) translateY(-91px) rotate(-112.5deg)}.spin-wheel-label:nth-child(4){transform:rotate(157.5deg) translateY(-91px) rotate(-157.5deg)}.spin-wheel-label:nth-child(5){transform:rotate(202.5deg) translateY(-91px) rotate(-202.5deg)}.spin-wheel-label:nth-child(6){transform:rotate(247.5deg) translateY(-91px) rotate(-247.5deg)}.spin-wheel-label:nth-child(7){transform:rotate(292.5deg) translateY(-91px) rotate(-292.5deg)}.spin-wheel-label:nth-child(8){transform:rotate(337.5deg) translateY(-91px) rotate(-337.5deg)}}
-
-
-/* Wallet > Refer page */
-.refer-page{min-height:calc(100vh - 70px);background:#f3f5f8;padding-bottom:28px}
-.refer-head{height:108px;background:linear-gradient(110deg,#1a4bd8,#1d56e8);border-radius:0 0 26px 26px;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;text-align:center;box-shadow:0 5px 13px #163c9a24}
-.refer-head .back{top:18px;left:16px}
-.refer-title{font-size:23px;font-weight:900;line-height:1.1}.refer-subtitle{font-size:12px;font-weight:650;margin-top:5px;color:#e8efff}
-.refer-trophy{position:absolute;right:17px;top:16px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;border:2px solid #ffffff65;color:#facc15;font-size:22px}
-.refer-content{padding:15px 15px 30px;display:flex;flex-direction:column;gap:13px}
-.refer-hero{height:176px;border-radius:22px;background:linear-gradient(130deg,#1d4ed8,#2563eb);box-shadow:0 7px 16px #1d4ed82b;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
-.refer-hero:before,.refer-hero:after{content:"";position:absolute;border-radius:50%;background:#ffffff0d}.refer-hero:before{width:155px;height:155px;right:-42px;bottom:-83px}.refer-hero:after{width:95px;height:95px;left:-45px;top:-48px;background:#ffffff0a}
-.refer-app-icon{width:64px;height:64px;border-radius:18px;background:linear-gradient(145deg,#ef4444,#dc2626);box-shadow:0 5px 12px #102c7b55;display:grid;place-items:center;position:relative;margin-bottom:9px}
-.refer-app-house{width:34px;height:30px;background:#fff;border-radius:4px 4px 6px 6px;position:relative;margin-top:9px;display:grid;place-items:center}
-.refer-app-house:before{content:"";position:absolute;top:-12px;left:2px;width:24px;height:24px;background:#fff;transform:rotate(45deg);border-radius:3px}
-.refer-app-house:after{content:"";position:absolute;bottom:0;width:9px;height:17px;background:#dc2626;border-radius:4px 4px 0 0}
-.refer-money{position:absolute;z-index:2;width:23px;height:23px;border-radius:50%;background:#16a34a;border:2px solid #fff;color:#fff;font-size:14px;font-weight:950;display:grid;place-items:center;top:24px;left:21px}
-.refer-hero small{font-size:12px;font-weight:650;opacity:.9;position:relative}.refer-hero strong{font-size:27px;font-weight:950;line-height:1.2;position:relative}
-.refer-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.refer-stat{height:94px;background:#fff;border-radius:18px;box-shadow:0 4px 12px #18254a0a;display:flex;flex-direction:column;align-items:center;justify-content:center}.refer-stat small{font-size:10px;font-weight:850;color:#9299a8;letter-spacing:.55px}.refer-stat strong{font-size:24px;font-weight:950;margin-top:5px;color:#1d4ed8}.refer-stat .refer-income{color:#16a34a;font-size:21px}
-.refer-card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 4px 14px #18254a0d}.refer-card-title{font-size:15px;font-weight:900;color:#202b3d;margin-bottom:11px}
-.refer-linkbox{min-height:53px;padding:6px 6px 6px 11px;border:1.5px dashed #93c5fd;border-radius:14px;background:#f8fafc;display:flex;align-items:center;gap:7px}.refer-linktext{font-size:10px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.refer-copy{height:39px;padding:0 12px;border-radius:10px;background:#1d4ed8;color:#fff;font-size:12px;font-weight:850;display:flex;align-items:center;gap:6px;flex-shrink:0}.refer-share{height:48px;width:100%;margin-top:11px;border-radius:14px;background:linear-gradient(110deg,#fbbf24,#f97316);color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 5px 12px #f973162b}
-.refer-steps{display:flex;flex-direction:column;gap:13px}.refer-step{display:flex;align-items:flex-start;gap:10px;color:#374151;font-size:12px;line-height:1.55}.refer-step-num{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:#dbeafe;color:#1d4ed8;display:grid;place-items:center;font-size:13px;font-weight:950}.refer-step:nth-child(3) .refer-step-num{background:#dcfce7;color:#15803d}.refer-step strong{color:#15803d;font-weight:900}
-.refer-support{position:fixed;z-index:12;right:max(calc((100vw - 430px)/2 + 17px),17px);bottom:84px;width:51px;height:51px;border-radius:50%;background:#fff;border:3px solid #fff;box-shadow:0 3px 13px #21395c35;display:grid;place-items:center;font-size:28px}
-@media(max-width:360px){.refer-content{padding-left:12px;padding-right:12px}.refer-card{padding:14px}.refer-linktext{font-size:9px}}
-
-
-
-/* Global floating support widget — available on every app page */
-#global-support-widget{position:fixed;z-index:9999;right:max(calc((100vw - 430px)/2 + 14px),14px);bottom:78px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
-#global-support-widget button{pointer-events:auto;width:56px;height:56px;min-width:56px;min-height:56px;aspect-ratio:1/1;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.16);cursor:pointer; -webkit-tap-highlight-color:transparent}
-#global-support-widget .gs-avatar{overflow:hidden;background:#fff;transition:transform .22s ease,opacity .22s ease}
-#global-support-widget .gs-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-#global-support-widget .gs-action{width:53px;height:53px;min-width:53px;min-height:53px;border-width:2px;color:#fff;opacity:0;transform:translateY(12px) scale(.72);visibility:hidden;transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility .2s}
-#global-support-widget .gs-whatsapp{background:#25d366}
-#global-support-widget .gs-telegram{background:#2aabee}
-#global-support-widget .gs-action svg{width:25px;height:25px;display:block;fill:#fff}
-#global-support-widget.is-open .gs-action{opacity:1;transform:translateY(0) scale(1);visibility:visible}
-#global-support-widget .gs-avatar:focus-visible,#global-support-widget .gs-action:focus-visible{outline:3px solid #facc15;outline-offset:3px}
-@media(max-width:360px){#global-support-widget{right:11px;bottom:76px}#global-support-widget button{width:52px;height:52px;min-width:52px;min-height:52px}#global-support-widget .gs-action{width:50px;height:50px;min-width:50px;min-height:50px}}
-@media(min-width:500px){#global-support-widget{bottom:90px}}
-
-
-/* Official supplied brand logos */
-.brand-logo{display:block;object-fit:contain;max-width:100%;max-height:100%}
-.group-item .g-icon img{width:29px;height:29px;object-fit:contain;border-radius:7px}
-.project-icon img{width:43px;height:43px;object-fit:contain;border-radius:10px}
-.user-task-logo img{width:35px;height:35px;object-fit:contain;border-radius:8px}
-.tool-icon img{width:38px;height:38px;object-fit:contain;border-radius:9px}
-.wallet-art img{width:55px;height:55px;object-fit:contain;border-radius:10px}
-.menu-icon img{width:29px;height:29px;object-fit:contain;border-radius:7px}
-#global-support-widget .gs-telegram img{width:25px;height:25px;object-fit:contain;border-radius:5px}
-.tile-logo{width:100%;height:100%;object-fit:contain;display:block;border-radius:inherit}.earning-logo{width:100%;height:100%;object-fit:contain;display:block;border-radius:inherit}
-/* Dark VIP profile header */
-.profile-head{height:auto;background:#f3f5f8;border-radius:0;padding:15px 14px 16px;color:#fff;box-shadow:none;text-align:left}.profile-head .back{top:14px;background:#131726;border-color:#344055;color:#fff}.profile-title{color:#172033;text-align:center;font-size:20px;padding:2px 0 14px}.vip-profile-card{width:100%;min-height:116px;border-radius:20px;border:1px solid #354158;background:#131726;display:flex;align-items:center;gap:14px;padding:16px 13px;box-shadow:0 8px 18px #13172622}.vip-avatar-ring{width:78px;height:78px;flex:0 0 78px;border-radius:50%;padding:3px;background:linear-gradient(145deg,#83baff,#d5a64a,#647bff);box-shadow:0 0 12px #77a9ff55,0 0 15px #d5a64a30}.vip-avatar{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#26334c,#111827);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e9c46a;font-weight:950}.vip-avatar span{font-size:30px;line-height:1}.vip-avatar small{font-size:8px;letter-spacing:1px;margin-top:3px}.vip-user-info{min-width:0;flex:1}.vip-name-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vip-name-line strong{font-size:19px;letter-spacing:.7px;color:#fff;font-weight:900}.vip-badge{background:#49351c;border:1px solid #9d793e;border-radius:20px;padding:3px 9px;color:#e6bd65;font-size:11px;font-weight:850}.vip-id-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;color:#aeb9cb;font-size:11px}.vip-copy{background:#ffffff08;border:1px solid #55708f;border-radius:9px;padding:4px 8px;color:#9ec9ff;font-size:11px}.vip-member{font-size:10px;color:#8491a5;margin-top:7px}@media(max-width:360px){.vip-profile-card{gap:10px;padding:13px 10px}.vip-avatar-ring{width:68px;height:68px;flex-basis:68px}.vip-name-line strong{font-size:17px}}
-
-.modal-back{position:fixed;inset:0;background:#0b1220aa;display:none;align-items:center;justify-content:center;z-index:9998;padding:20px}.modal-back.show{display:flex}.modal-box{background:#fff;border-radius:20px;padding:20px 18px;width:100%;max-width:340px;box-shadow:0 12px 40px #0006}.modal-box h3{margin:0 0 6px;font-size:17px;color:#172033}.modal-box p{margin:0 0 12px;font-size:13px;color:#586579;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.modal-box input{width:100%;box-sizing:border-box;border:1px solid #d8e0eb;border-radius:12px;padding:12px;font:inherit;font-size:14px}.modal-actions{display:flex;gap:10px;margin-top:14px}.modal-actions button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:#e8edf5;color:#172033}.modal-actions button.primary{background:#1d4ecb;color:#fff}.modal-actions button:disabled{opacity:.6}
-.history-row{background:#fff;border:1.2px solid #e1e8f2;border-radius:16px;padding:12px;margin-bottom:11px}.history-row .h-top{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px;color:#172033}.history-row .h-sub{font-size:12px;color:#718096;margin-top:5px;line-height:1.5;overflow-wrap:anywhere}.history-row .h-status{font-size:12px;font-weight:800;margin-top:6px}
-</style>
+<meta name="description" content="Task Reward Hub – Telegram Mini App। বিজ্ঞাপন দেখে, ডেইলি স্পিন ও কাজ সম্পন্ন করে পুরস্কার অর্জন করুন।">
+<meta name="robots" content="index,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Task Reward Hub">
+<meta property="og:description" content="বিজ্ঞাপন দেখে, ডেইলি স্পিন ও কাজ সম্পন্ন করে পুরস্কার অর্জন করুন।">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232051d5'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body><noscript><p style="padding:24px;text-align:center;font-family:sans-serif">এই অ্যাপ চালাতে JavaScript চালু থাকতে হবে।</p></noscript>
 <div class="app">
 <section class="page active" id="home">
 <header class="home-head"><div class="brand"><span class="brand-mark">🪙</span>TASK REWARD HUB</div><button class="round-btn" aria-label="Notifications" onclick="showNotice()">♧</button></header>
 <div class="home-content">
 <div class="hero"><span class="hero-tag">COMPLETE & EARN MORE!</span><div class="hero-stamp">🎉</div><h1>TASK REWARD HUB</h1><h2>Another Level Task Platform</h2><p>✓ Easy Task　 ✓ Instant Earning<br>✓ Daily Bonus　 ✓ 100% Free</p><button type="button" class="hero-cta" onclick="go('microjob')">JOIN NOW ✦</button></div>
-<div class="balance"><div class="balance-label">আপনার ব্যালেন্স</div><div class="balance-amount">৳0.00</div><span class="bonus" id="home-bonus">♟ রেফার বোনাস ৳0</span><span class="money-art">💰</span><div class="balance-actions"><button class="pill-btn" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　উত্তোলন</button><button class="pill-btn outline" onclick="go('wallet')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/jkmqQhgk/images.jpg" alt="Wallet logo">　ওয়ালেট</button></div></div>
-<div class="section-card"><div class="section-title">All Groups</div><div class="group-grid"><a class="group-item telegram" href="https://t.me/SkillVerse_BD" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo"></span>Telegram</a><a class="group-item support" href="https://t.me/Kdcariyan1" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon support-logo"><img src="https://i.ibb.co.com/B2KhW5nR/images-2.jpg" alt="Customer Support logo"></span>Support</a><div class="group-item facebook" id="facebook-tile" style="display:none" onclick="openFacebook()"><span class="g-icon"><img src="https://i.ibb.co.com/7JrFbKk9/images-1.jpg" alt="Facebook logo"></span>Facebook</div><a class="group-item youtube" href="https://youtube.com/@ariyantv4207?si=ZBWLqylH8T1yxfZ7" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img src="https://i.ibb.co.com/LzPTVzJh/Gemini-Generated-Image-djkgqxdjkgqxdjkg-1.jpg" alt="YouTube logo"></span>YouTube</a></div></div>
-<div class="section-card"><div class="section-title">Our Projects</div><div class="project-grid"><div class="project" role="button" tabindex="0" onclick="go('microjob')" onkeydown="if(event.key==='Enter'||event.key===' ')go('microjob')"><div class="project-icon"><img src="https://i.ibb.co.com/7JJGhWm3/images-1.png" alt="Task logo"></div>Task</div><div class="project user-task-project" role="button" tabindex="0" onclick="go('usertask')" onkeydown="if(event.key==='Enter'||event.key===' ')go('usertask')"><div class="project-icon"><img src="https://i.ibb.co.com/XkNvN5Vj/Gemini-Generated-Image-djkgqxdjkgqxdjkg-3.jpg" alt="User Task logo"></div>User Task</div></div></div>
+<div class="balance"><div class="balance-label">আপনার ব্যালেন্স</div><div class="balance-amount">৳0.00</div><span class="bonus" id="home-bonus">♟ রেফার বোনাস ৳0</span><span class="money-art">💰</span><div class="balance-actions"><button class="pill-btn" onclick="go('wallet')"><img loading="lazy" decoding="async" class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　উত্তোলন</button><button class="pill-btn outline" onclick="go('wallet')"><img loading="lazy" decoding="async" class="withdraw-inline-logo" src="https://i.ibb.co.com/jkmqQhgk/images.jpg" alt="Wallet logo">　ওয়ালেট</button></div></div>
+<div class="section-card"><div class="section-title">All Groups</div><div class="group-grid"><a class="group-item telegram" href="https://t.me/SkillVerse_BD" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo"></span>Telegram</a><a class="group-item support" href="https://t.me/Kdcariyan1" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon support-logo"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/B2KhW5nR/images-2.jpg" alt="Customer Support logo"></span>Support</a><div class="group-item facebook" id="facebook-tile" style="display:none" onclick="openFacebook()"><span class="g-icon"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/7JrFbKk9/images-1.jpg" alt="Facebook logo"></span>Facebook</div><a class="group-item youtube" href="https://youtube.com/@ariyantv4207?si=ZBWLqylH8T1yxfZ7" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit"><span class="g-icon"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/LzPTVzJh/Gemini-Generated-Image-djkgqxdjkgqxdjkg-1.jpg" alt="YouTube logo"></span>YouTube</a></div></div>
+<div class="section-card"><div class="section-title">Our Projects</div><div class="project-grid"><div class="project" role="button" tabindex="0" onclick="go('microjob')" onkeydown="if(event.key==='Enter'||event.key===' ')go('microjob')"><div class="project-icon"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/7JJGhWm3/images-1.png" alt="Task logo"></div>Task</div><div class="project user-task-project" role="button" tabindex="0" onclick="go('usertask')" onkeydown="if(event.key==='Enter'||event.key===' ')go('usertask')"><div class="project-icon"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/XkNvN5Vj/Gemini-Generated-Image-djkgqxdjkgqxdjkg-3.jpg" alt="User Task logo"></div>User Task</div></div></div>
 </div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
 <section class="page" id="ads">
@@ -211,9 +32,9 @@
 </section>
 <section class="page" id="wallet">
 <header class="page-head"><button class="back" onclick="go('home')">‹</button><div><div class="page-heading">Wallet</div><div class="page-sub">Your balance & earnings</div></div><button class="round-btn" style="position:absolute;right:17px" onclick="go('history')">◷</button></header>
-<div class="wallet-content"><div id="wallet-notice" style="display:none;margin:0 0 14px;padding:14px 16px;background:#eef4ff;border:1px solid #cbdcff;border-left:4px solid #1d56e8;border-radius:13px;color:#173b83"><div id="wallet-notice-title" style="font-weight:800;font-size:15px;margin-bottom:5px">নোটিশ</div><div id="wallet-notice-text" style="font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere"></div></div><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="go('withdraw')"><img class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　Withdraw</button><button onclick="go('history')">◴　History</button></div></div>
-<div class="wallet-tools"><div class="tool" onclick="go('withdraw')"><div class="tool-icon"><img src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="go('spin')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="go('refer')"><div class="tool-icon"><img class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></div><b>Refer</b><small>Earn bonus</small></div></div>
-<div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="go('history');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Refer Salary</span><strong id="wallet-ref-income">৳0.00</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Referrals</span><strong id="wallet-ref-count">0 জন</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Today's Earnings</span><strong id="wallet-today">৳0.00</strong></div><div class="earning-card"><div class="mini"><img class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Yesterday's Earnings</span><strong id="wallet-yesterday">৳0.00</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
+<div class="wallet-content"><div id="wallet-notice" style="display:none;margin:0 0 14px;padding:14px 16px;background:#eef4ff;border:1px solid #cbdcff;border-left:4px solid #1d56e8;border-radius:13px;color:#173b83"><div id="wallet-notice-title" style="font-weight:800;font-size:15px;margin-bottom:5px">নোটিশ</div><div id="wallet-notice-text" style="font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere"></div></div><div class="wallet-balance"><small>Account Balance</small><strong>৳ 0.00</strong><span class="wallet-art">💰</span><div class="wallet-actions"><button onclick="go('withdraw')"><img loading="lazy" decoding="async" class="withdraw-inline-logo" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo">　Withdraw</button><button onclick="go('history')">◴　History</button></div></div>
+<div class="wallet-tools"><div class="tool" onclick="go('withdraw')"><div class="tool-icon"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></div><b>Withdraw</b><small>Cash out</small></div><div class="tool" onclick="go('spin')"><div class="tool-icon">🎯</div><b>Spin</b><small>চাকা ঘুরান</small></div><div class="tool" onclick="go('refer')"><div class="tool-icon"><img loading="lazy" decoding="async" class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></div><b>Refer</b><small>Earn bonus</small></div></div>
+<div class="earning-head"><span>আয়ের বিবরণ</span><a href="#" onclick="go('history');return false">All ›</a></div><div class="earning-grid"><div class="earning-card"><div class="mini"><img loading="lazy" decoding="async" class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Refer Salary</span><strong id="wallet-ref-income">৳0.00</strong></div><div class="earning-card"><div class="mini"><img loading="lazy" decoding="async" class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Total Referrals</span><strong id="wallet-ref-count">0 জন</strong></div><div class="earning-card"><div class="mini"><img loading="lazy" decoding="async" class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Today's Earnings</span><strong id="wallet-today">৳0.00</strong></div><div class="earning-card"><div class="mini"><img loading="lazy" decoding="async" class="earning-logo" src="https://i.ibb.co.com/RpW866Yk/images-4.jpg" alt="Earning logo"></div><span>Yesterday's Earnings</span><strong id="wallet-yesterday">৳0.00</strong></div></div></div><div class="telegram-handle">@TASK_REWARD_HUB</div>
 </section>
 
 
@@ -251,8 +72,8 @@
 <div class="withdraw-balance"><small>Account Balance</small><strong>৳ 0.00</strong></div>
 <div class="withdraw-section-title">Payment Method</div>
 <div class="withdraw-methods">
-<button type="button" class="withdraw-method selected" data-method="bkash" onclick="selectWithdrawMethod('bkash')"><span class="method-icon bkash-logo"><img src="https://i.ibb.co.com/1YMwmFjs/Bkash-logo.png" alt="bKash logo"></span><span class="method-copy"><strong>bKash</strong><small>Personal</small></span></button>
-<button type="button" class="withdraw-method nagad-method" data-method="nagad" onclick="selectWithdrawMethod('nagad')"><span class="method-icon nagad-logo"><img src="https://i.ibb.co.com/psLMxg9/images.png" alt="Nagad logo"></span><span class="method-copy"><strong>Nagad</strong><small>Personal</small></span></button>
+<button type="button" class="withdraw-method selected" data-method="bkash" onclick="selectWithdrawMethod('bkash')"><span class="method-icon bkash-logo"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/1YMwmFjs/Bkash-logo.png" alt="bKash logo"></span><span class="method-copy"><strong>bKash</strong><small>Personal</small></span></button>
+<button type="button" class="withdraw-method nagad-method" data-method="nagad" onclick="selectWithdrawMethod('nagad')"><span class="method-icon nagad-logo"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/psLMxg9/images.png" alt="Nagad logo"></span><span class="method-copy"><strong>Nagad</strong><small>Personal</small></span></button>
 </div>
 <div class="withdraw-form-card">
 <label class="withdraw-label" for="withdraw-name">Your Name</label>
@@ -295,11 +116,13 @@
 <div class="profile-balance"><strong>0.00</strong><span>Balance (Taka)</span></div>
 <div class="profile-menu">
 <button class="profile-row" onclick="openNameModal()"><span class="menu-icon edit">✎</span><span class="menu-copy"><strong>Edit Name</strong><span>Change your profile name</span></span><span class="menu-arrow">›</span></button>
-<button class="profile-row" onclick="go('wallet')"><span class="menu-icon withdraw"><img src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></span><span class="menu-copy"><strong>Withdraw / Wallet</strong><span>Withdraw money or view balance</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="go('wallet')"><span class="menu-icon withdraw"><img loading="lazy" decoding="async" src="https://i.ibb.co.com/YBKKs0gy/withdraw.png" alt="Withdraw logo"></span><span class="menu-copy"><strong>Withdraw / Wallet</strong><span>Withdraw money or view balance</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('collection-history')"><span class="menu-icon edit">▤</span><span class="menu-copy"><strong>Collection History</strong><span>All earnings and transactions</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="go('history')"><span class="menu-icon withdraw">◷</span><span class="menu-copy"><strong>Deposit / Withdraw History</strong><span>Recent deposits and withdrawals</span></span><span class="menu-arrow">›</span></button>
-<button class="profile-row" onclick="go('refer')"><span class="menu-icon refer"><img class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></span><span class="menu-copy"><strong>Refer Friends</strong><span>Earn by referring friends</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="go('refer')"><span class="menu-icon refer"><img loading="lazy" decoding="async" class="tile-logo" src="https://i.ibb.co.com/DB1vwry/images.png" alt="Refer logo"></span><span class="menu-copy"><strong>Refer Friends</strong><span>Earn by referring friends</span></span><span class="menu-arrow">›</span></button>
 <button class="profile-row" onclick="openSupportContact('telegram')"><span class="menu-icon support">♧</span><span class="menu-copy"><strong>Customer Support</strong><span>Get help and contact us</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="openLegal('privacy.html')"><span class="menu-icon edit">🔒</span><span class="menu-copy"><strong>Privacy Policy</strong><span>গোপনীয়তা নীতি</span></span><span class="menu-arrow">›</span></button>
+<button class="profile-row" onclick="openLegal('terms.html')"><span class="menu-icon edit">📄</span><span class="menu-copy"><strong>Terms &amp; Conditions</strong><span>শর্তাবলি ও উত্তোলন নীতি</span></span><span class="menu-arrow">›</span></button>
 </div>
 </div>
 
@@ -317,11 +140,11 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.52 3.48A11.82 11.82 0 0 0 12.1 0C5.55 0 .22 5.33.22 11.88c0 2.1.55 4.15 1.6 5.96L.12 24l6.31-1.65a11.9 11.9 0 0 0 5.67 1.44h.01c6.55 0 11.88-5.33 11.88-11.88 0-3.17-1.23-6.15-3.47-8.43ZM12.1 21.77h-.01a9.88 9.88 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.65-.24-.38a9.84 9.84 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89a9.82 9.82 0 0 1 7 2.9 9.82 9.82 0 0 1 2.9 7c0 5.45-4.44 9.88-9.9 9.88Zm5.43-7.4c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.09 4.49.71.31 1.26.5 1.69.64.71.23 1.36.2 1.87.12.57-.08 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>
  </button>
  <button class="gs-action gs-telegram" type="button" aria-label="Contact on Telegram" title="Telegram" onclick="openSupportContact('telegram')">
-  <img src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo">
+  <img loading="lazy" decoding="async" src="https://i.ibb.co.com/tpvV9XwN/Gemini-Generated-Image-djkgqxdjkgqxdjkg-2.jpg" alt="Telegram logo">
  </button>
 
  <button class="gs-avatar" type="button" aria-label="Open support menu" aria-expanded="false" aria-controls="global-support-widget" onclick="toggleGlobalSupport()">
-  <img src="https://i.ibb.co.com/B2KhW5nR/images-2.jpg" alt="Customer support agent wearing a headset" onerror="this.onerror=null;this.src='https://i.pravatar.cc/160?img=47'">
+  <img loading="lazy" decoding="async" src="https://i.ibb.co.com/B2KhW5nR/images-2.jpg" alt="Customer support agent wearing a headset">
  </button>
 </div>
 
@@ -330,375 +153,6 @@
 <div class="toast" id="toast"></div>
 </div>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script>
-/* One-time cleanup of retired local-only progress data. */
-try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith('trh_daily_streak_v1:'))localStorage.removeItem(key);}}catch(_){}
-
-/* Replace these two values with your own official support links. */
-let WHATSAPP_URL='https://wa.me/qr/JW6QP24HJU6MO1';
-let TELEGRAM_URL='https://t.me/Kdcariyan1';
-function toggleGlobalSupport(force){const root=document.getElementById('global-support-widget');if(!root)return;const open=typeof force==='boolean'?force:!root.classList.contains('is-open');root.classList.toggle('is-open',open);const avatar=root.querySelector('.gs-avatar');if(avatar)avatar.setAttribute('aria-expanded',String(open));}
-function openSupportContact(channel){const url=channel==='whatsapp'?WHATSAPP_URL:TELEGRAM_URL;const placeholder=url.includes('XXXXXXXXX')||url.includes('YourSupportUsername');if(placeholder){toast(channel==='whatsapp'?'কোডে WHATSAPP_URL-এ আপনার নম্বর বসান':'কোডে TELEGRAM_URL-এ আপনার ইউজারনেম বসান');return;}window.open(url,'_blank','noopener,noreferrer');}
-document.addEventListener('keydown',function(event){if(event.key==='Escape')toggleGlobalSupport(false);});
-
-let userTaskLoadBusy=false,userTaskSubmitBusy=false;
-function escapeTaskHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-function renderUserTasks(data,rootId){
- const root=document.getElementById(rootId||'user-task-list');if(!root)return;
- const submitted=new Map((data.submissions||[]).map(item=>[item.taskId,item]));
- const tasks=(Array.isArray(data.tasks)?data.tasks:[]).filter(task=>!submitted.has(task.id));
- const taskCards=tasks.map(task=>{
-  const id=escapeTaskHtml(task.id),title=escapeTaskHtml(task.title),description=escapeTaskHtml(task.description),reward=(Number(task.rewardMinor||0)/100).toFixed(2);
-  const url=String(task.url||'');
-  if(!/^https:\/\//i.test(url))return '';
-  return '<article class="user-task-card"><div class="user-task-top"><div class="user-task-logo">📋</div><div class="user-task-name">'+title+'</div><div class="user-task-reward">৳ '+reward+'</div></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;color:#586579;font-size:12px;line-height:1.6;margin:10px 2px">'+description+'</p><button class="user-task-join" type="button" data-task-open="'+escapeTaskHtml(url)+'">↗　কাজটি খুলুন</button><label style="display:block;font-size:12px;font-weight:800;margin:12px 2px 6px" for="task-proof-'+(rootId||'x')+'-'+id+'">কাজের প্রমাণ / Proof</label><textarea id="task-proof-'+(rootId||'x')+'-'+id+'" data-task-proof="'+id+'" rows="3" maxlength="1500" placeholder="কাজ সম্পন্ন করার প্রমাণ লিখুন বা প্রয়োজনীয় তথ্য দিন" style="width:100%;box-sizing:border-box;border:1px solid #d8e0eb;border-radius:12px;padding:11px;font:inherit;font-size:12px"></textarea><button class="user-task-join" type="button" data-task-submit="'+id+'" style="margin-top:9px;background:#16834b">Proof জমা দিন</button></article>';
- }).join('');
- const history=(data.submissions||[]).map(item=>{
-  const status=item.status==='approved'?'অনুমোদিত':item.status==='rejected'?'বাতিল':'যাচাইয়ের অপেক্ষায়';
-  const color=item.status==='approved'?'#16834b':item.status==='rejected'?'#c43d4b':'#b7791f';
-  return '<div class="user-task-card"><strong>'+escapeTaskHtml(item.taskId)+'</strong><p style="margin:8px 0;color:'+color+';font-weight:800">'+status+'</p>'+(item.rejectionReason?'<p>'+escapeTaskHtml(item.rejectionReason)+'</p>':'')+'</div>';
- }).join('');
- root.innerHTML=(taskCards||'<div class="empty-state">এখন কোনো নতুন কাজ নেই। পরে আবার দেখুন।</div>')+(history?'<h3 style="margin:20px 2px 10px">আপনার জমা দেওয়া কাজ</h3>'+history:'');
-}
-async function loadUserTasks(rootId){
- rootId=rootId||'user-task-list';
- const root=document.getElementById(rootId),tg=window.Telegram&&window.Telegram.WebApp;
- if(userTaskLoadBusy)return;
- if(!tg?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে কাজের তালিকা দেখা যাবে।</p>';return;}
- userTaskLoadBusy=true;if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">কাজের তালিকা লোড হচ্ছে…</p>';
- try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/tasks/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
-  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'TASKS_LOAD_FAILED');
-  renderUserTasks(data,rootId);
- }catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">কাজের তালিকা লোড হয়নি। আবার চেষ্টা করুন।</p><button class="user-task-join" type="button" data-task-refresh>আবার চেষ্টা করুন</button>';}
- finally{userTaskLoadBusy=false;}
-}
-async function submitUserTaskProof(id,button,rootId){
- if(userTaskSubmitBusy)return;
- const tg=window.Telegram&&window.Telegram.WebApp,field=button?.closest('.user-task-card')?.querySelector('[data-task-proof]'),proof=field?.value.trim()||'';
- if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
- if(proof.length<3){toast('কাজের প্রমাণ লিখুন');field?.focus();return;}
- userTaskSubmitBusy=true;if(button){button.disabled=true;button.textContent='জমা হচ্ছে…';}
- try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/tasks/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,taskId:id,proof}),cache:'no-store'});
-  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.code||'TASK_SUBMIT_FAILED');
-  toast('Proof জমা হয়েছে। Admin যাচাইয়ের অপেক্ষায় আছে।');await loadUserTasks(rootId);
- }catch(error){const messages={SUBMISSION_ALREADY_EXISTS:'এই কাজের proof আগেই জমা দিয়েছেন।',TASK_EXPIRED:'এই কাজের সময় শেষ হয়েছে।',TASK_NOT_FOUND:'কাজটি আর পাওয়া যাচ্ছে না.'};toast(messages[error.message]||'Proof জমা দেওয়া যায়নি।');}
- finally{userTaskSubmitBusy=false;if(button){button.disabled=false;button.textContent='Proof জমা দিন';}}
-}
-['user-task-list','micro-task-list'].forEach(listId=>document.getElementById(listId)?.addEventListener('click',event=>{
- const open=event.target.closest('[data-task-open]'),submit=event.target.closest('[data-task-submit]'),refresh=event.target.closest('[data-task-refresh]');
- if(open){const url=open.dataset.taskOpen;if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener,noreferrer');}
- if(submit)submitUserTaskProof(submit.dataset.taskSubmit,submit,listId);
- if(refresh)loadUserTasks(listId);
-}));
-function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));const navPage=(page==='usertask'?'home':(['withdraw','spin','refer','history','collection-history'].includes(page)?'wallet':page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));if(page==='refer')initReferralPage();if(page==='usertask')loadUserTasks('user-task-list');if(page==='microjob')loadUserTasks('micro-task-list');if(page==='history')loadHistory();if(page==='collection-history')loadCollectionHistory();if(page==='wallet')loadWalletOverview();if(page==='ads')refreshAdsStatus();window.scrollTo({top:0,behavior:'instant'});}
-let selectedWithdrawMethod='bkash';let selectedWithdrawPackage='';
-function selectWithdrawMethod(method){selectedWithdrawMethod=method;document.querySelectorAll('.withdraw-method').forEach(b=>b.classList.toggle('selected',b.dataset.method===method));const label=document.getElementById('withdraw-number-label');const input=document.getElementById('withdraw-number');const sub=document.querySelector('.withdraw-sub');if(method==='nagad'){label.textContent='Nagad Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to Nagad';}else{label.textContent='bKash Number';input.placeholder='01XXXXXXXXXX';sub.textContent='Cash out to bKash';}}
-function selectWithdrawPackage(amount){selectedWithdrawPackage=amount;document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.toggle('selected',b.dataset.package===amount));}
-let withdrawSubmitting=false;
-async function submitWithdrawRequest(){
- if(withdrawSubmitting)return;
- const name=document.getElementById('withdraw-name').value.trim();
- const number=document.getElementById('withdraw-number').value.trim();
- if(!name){toast('আপনার নাম লিখুন');return;}
- if(!/^01[3-9]\d{8}$/.test(number)){toast('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন');return;}
- if(!selectedWithdrawPackage){toast('একটি প্যাকেজ নির্বাচন করুন');return;}
- const tg=window.Telegram&&window.Telegram.WebApp;
- if(!tg||!tg.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
- const button=document.querySelector('.withdraw-submit');
- withdrawSubmitting=true;if(button){button.disabled=true;button.textContent='অনুরোধ পাঠানো হচ্ছে…';}
- try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,accountName:name,accountNumber:number,method:selectedWithdrawMethod,packageId:selectedWithdrawPackage}),cache:'no-store'});
-  const result=await response.json();
-  if(!response.ok||!result.ok){window.__lastWithdrawalDiagnostic=result;throw new Error(result.code||'WITHDRAWAL_FAILED');}
-  if(typeof result.balance==='number')renderAccountBalance(result.balance);
-  selectedWithdrawPackage='';document.querySelectorAll('.withdraw-package').forEach(b=>b.classList.remove('selected'));
-  toast('উত্তোলনের অনুরোধ জমা হয়েছে। পেমেন্ট যাচাইয়ের অপেক্ষায় আছে।');
- }catch(error){
-  if(error?.message==='WITHDRAWAL_CHECKING'&&window.__lastWithdrawalDiagnostic){const d=window.__lastWithdrawalDiagnostic;toast('লেনদেন ব্যর্থ ('+(d.diagnosticCode||'unknown')+(d.lastErrorHttpStatus?' / HTTP '+d.lastErrorHttpStatus:'')+'): '+(d.lastErrorDetail||'বিস্তারিত পাওয়া যায়নি'));}else {const messages={INSUFFICIENT_BALANCE:'আপনার ব্যালেন্স এই প্যাকেজের জন্য যথেষ্ট নয়।',TELEGRAM_NOT_LINKED:'আপনার Telegram অ্যাকাউন্টটি সংযুক্ত নেই।',INVALID_WITHDRAWAL:'উত্তোলনের তথ্য সঠিক নয়।',WITHDRAWAL_CHECKING:'অনুরোধ যাচাই করা যাচ্ছে না। ব্যালেন্স পরীক্ষা করে আবার চেষ্টা করুন।'};
-  toast(messages[error?.message]||'উত্তোলনের অনুরোধ পাঠানো যায়নি। পরে আবার চেষ্টা করুন।');
-  }
- }finally{
-  withdrawSubmitting=false;if(button){button.disabled=false;button.textContent='Withdraw Now';}
- }
-}
-
-let spinBalance=0,spinBusy=false,spinRotation=0,spinFreeAvailable=false,spinStatusLoaded=false;
-const spinValues=[0.1,0.2,0.5,0.7,1,0.8,0,5],spinNames=['আপনি'];
-function setSpinAvailability(available,claimed){
- spinFreeAvailable=!!available;
- const free=document.getElementById('spin-free'),status=document.getElementById('spin-free-status');
- if(free)free.textContent=available?'1':'0';
- if(status)status.textContent=available?'ফ্রি স্পিন রেডি':'আজকের স্পিন সম্পন্ন';
- const now=document.getElementById('spin-now'),center=document.getElementById('spin-center');
- if(now)now.disabled=!available;
- if(center)center.disabled=!available;
-}
-async function loadDailySpinStatus(){
- const tg=window.Telegram&&window.Telegram.WebApp;
- if(!tg?.initData)return;
- try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/spin/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
-  const result=await response.json();
-  if(!response.ok||!result.ok||typeof result.balance!=='number')throw new Error(result.code||'SPIN_STATUS_FAILED');
-  spinBalance=result.balance;renderAccountBalance(result.balance);
-  const balance=document.getElementById('spin-balance');if(balance)balance.textContent=result.balance.toFixed(2)+' Taka';
-  setSpinAvailability(result.available,result.claimed);spinStatusLoaded=true;
- }catch(error){
-  setSpinAvailability(false,false);
-  const status=document.getElementById('spin-free-status');if(status)status.textContent='স্ট্যাটাস লোড হয়নি';
-  console.warn('Spin status failed:',error?.message||'unknown');
- }
-}
-async function playSpin(){
- if(spinBusy)return;
- if(!spinStatusLoaded){toast('স্পিনের অবস্থা যাচাই হচ্ছে, একটু অপেক্ষা করুন');await loadDailySpinStatus();return;}
- if(!spinFreeAvailable){toast('আজকের ফ্রি স্পিন ব্যবহার করা হয়েছে');return;}
- const tg=window.Telegram&&window.Telegram.WebApp;
- if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
- spinBusy=true;
- const now=document.getElementById('spin-now'),center=document.getElementById('spin-center'),wheel=document.getElementById('spin-wheel');
- if(now)now.disabled=true;if(center)center.disabled=true;
- try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/spin/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
-  const result=await response.json();
-  if(!response.ok||!result.ok||!Number.isInteger(result.rewardIndex)||typeof result.prize!=='number'||typeof result.balance!=='number')throw new Error(result.code||'SPIN_CLAIM_FAILED');
-  if(result.alreadyClaimed){spinBalance=result.balance;renderAccountBalance(result.balance);const balance=document.getElementById('spin-balance');if(balance)balance.textContent=result.balance.toFixed(2)+' Taka';setSpinAvailability(false,true);toast('আজকের স্পিন ইতোমধ্যে ব্যবহার করা হয়েছে');return;}
-  const winIndex=result.rewardIndex,prize=result.prize,target=(360-(winIndex*45+22.5)+360)%360;
-  spinRotation+=1800+target-(spinRotation%360);if(wheel)wheel.style.transform='rotate('+spinRotation+'deg)';
-  await new Promise(resolve=>setTimeout(resolve,5100));
-  spinBalance=result.balance;renderAccountBalance(result.balance);
-  const balance=document.getElementById('spin-balance');if(balance)balance.textContent=result.balance.toFixed(2)+' Taka';
-  const who='আপনি',initial=document.getElementById('spin-winner-initial'),winner=document.getElementById('spin-winner-text');
-  if(initial)initial.textContent='আপ';if(winner)winner.textContent='আপনি স্পিনে পেয়েছেন '+prize+' Taka';
-  setSpinAvailability(false,true);toast('অভিনন্দন! আপনি '+prize+' Taka পেয়েছেন');
- }catch(error){
-  console.warn('Spin claim failed:',error?.message||'unknown');
-  toast(error?.message==='SPIN_ALREADY_CLAIMED'?'আজকের স্পিন ইতোমধ্যে ব্যবহার করা হয়েছে':'স্পিন সম্পন্ন হয়নি। আবার চেষ্টা করুন');
-  await loadDailySpinStatus();
- }finally{
-  spinBusy=false;
-  if(spinFreeAvailable){if(now)now.disabled=false;if(center)center.disabled=false;}
- }
-}
-
-function getReferralLink(){const user=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.user;const id=user&&user.id?String(user.id):'';if(!/^\d{5,20}$/.test(id))return '';return 'https://t.me/Taskrewardhub_bot?start=ref-'+encodeURIComponent(id);}
-function initReferralPage(){const el=document.getElementById('refer-link-text');if(el)el.textContent=getReferralLink()||'Telegram Mini App থেকে খুলুন';}
-async function copyReferralLink(){const link=getReferralLink();if(!link){toast('Telegram Mini App থেকে রেফারেল লিংক তৈরি করুন');return;}try{await navigator.clipboard.writeText(link);toast('রেফারেল লিংক কপি হয়েছে');}catch(e){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('রেফারেল লিংক কপি হয়েছে');}catch(err){toast('লিংক কপি করা যায়নি');}t.remove();}}
-function shareReferralLink(){const link=getReferralLink();if(!link){toast('Telegram Mini App থেকে রেফারেল লিংক তৈরি করুন');return;}const message='আমার রেফারেল লিংক দিয়ে TASK REWARD HUB-এ জয়েন করুন।';const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(message);if(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.openTelegramLink){window.Telegram.WebApp.openTelegramLink(share);}else{window.open(share,'_blank','noopener');}}
-
-async function copyProfileId(){const id=document.querySelector(".vip-copy")?.dataset.telegramId||window.Telegram?.WebApp?.initDataUnsafe?.user?.id;if(!id){toast("Telegram Mini App থেকে খুলুন");return;}try{await navigator.clipboard.writeText(String(id));toast("User ID কপি হয়েছে");return;}catch(e0){}try{await navigator.clipboard.writeText(id);toast("User ID কপি হয়েছে");}catch(e){const t=document.createElement("textarea");t.value=id;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("User ID কপি হয়েছে");}catch(err){toast("ID কপি করা যায়নি");}t.remove();}}
-
-/* Automatic Telegram identity and existing balance restoration. No OTP, password, or client Firebase login. */
-const TELEGRAM_AUTH_WORKER='https://task-reward-hub-telegram-auth.kdcamir5.workers.dev';
-function setBalanceStatus(label){
- document.querySelectorAll('.balance-amount').forEach(el=>el.textContent=label);
- document.querySelectorAll('.wallet-balance strong,.withdraw-balance strong').forEach(el=>el.textContent=label);
- document.querySelectorAll('.profile-balance strong').forEach(el=>el.textContent=label);
-}
-function renderAccountBalance(value){
- if(typeof value!=='number'||!Number.isFinite(value)||value<0)throw new Error('INVALID_BALANCE');
- const formatted=value.toFixed(2);
- document.querySelectorAll('.balance-amount').forEach(el=>el.textContent='৳'+formatted);
- document.querySelectorAll('.wallet-balance strong,.withdraw-balance strong').forEach(el=>el.textContent='৳ '+formatted);
- document.querySelectorAll('.profile-balance strong').forEach(el=>el.textContent=formatted);
-}
-function getIncomingReferralTelegramId(){
- const params=new URLSearchParams(window.location.search);
- let ref=params.get('ref')||'';
- const startParam=window.Telegram?.WebApp?.initDataUnsafe?.start_param;
- if(!ref&&typeof startParam==='string')ref=startParam.startsWith('ref-')?startParam.slice(4):startParam;
- return /^\d{5,20}$/.test(ref)?ref:null;
-}
-async function restoreTelegramAccount(){
- const tg=window.Telegram&&window.Telegram.WebApp;
- if(!tg||!tg.initData||!tg.initDataUnsafe?.user||!Number.isSafeInteger(tg.initDataUnsafe.user.id)){setBalanceStatus('৳ --');return;}
- tg.ready();
- setBalanceStatus('লোড হচ্ছে…');
- try{
-  const referrerTelegramId=getIncomingReferralTelegramId();
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...(referrerTelegramId?{referrerTelegramId}:{})}),cache:'no-store'});
-  const result=await response.json();
-  if(!response.ok||!result.ok||typeof result.balance!=='number'||!Number.isFinite(result.balance)||result.balance<0)throw new Error(result.code||'BALANCE_RESTORE_FAILED');
-  renderAccountBalance(result.balance);
-  applyAccountInfo(result,tg.initDataUnsafe.user);
- }catch(error){
-  console.warn('Telegram balance restore failed:',error?.message||'unknown');
-  setBalanceStatus('লোড হয়নি');
-  toast('আপনার ব্যালেন্স লোড করা যায়নি।');
- }
-}
-
-/* ---- Live account data (profile, referral, wallet, history, public config) ---- */
-const money=v=>'৳'+(Number(v)||0).toFixed(2);
-const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
-let publicConfig={};
-function applyReferralStats(data){
- const count=Number(data.referrals)||0,earn=Number(data.referralEarnings)||0,bonus=Number(data.bonusPerReferral)||0;
- setText('refer-total',String(count));setText('refer-income',earn.toFixed(2)+' Taka');
- setText('wallet-ref-count',count+' জন');setText('wallet-ref-income',money(earn));
- setText('home-bonus','♟ রেফার বোনাস '+money(earn).replace('.00',''));
- if(bonus>0){setText('refer-bonus-hero',bonus+' Taka');setText('refer-bonus-step',bonus+' Taka');}
-}
-function applyProfile(data,user){
- const tgName=[user?.first_name,user?.last_name].filter(Boolean).join(' ').trim();
- const name=(data.customName||tgName||'USER').trim();
- setText('profile-name',name.toUpperCase());setText('profile-avatar-name',name.toUpperCase());
- setText('profile-initial',(Array.from(name)[0]||'?').toUpperCase());
- if(user?.id){setText('profile-id','ID: '+user.id);const copy=document.querySelector('.vip-copy');if(copy)copy.dataset.telegramId=String(user.id);}
- if(data.memberSince){setText('profile-since','Member Since: '+new Date(data.memberSince).toLocaleDateString('en-US',{month:'short',year:'numeric'}));}
- const input=document.getElementById('name-input');if(input&&!input.value)input.value=data.customName||tgName;
-}
-function applyPublicConfig(config){
- publicConfig=config&&typeof config==='object'?config:{};
- if(publicConfig.telegramUrl)TELEGRAM_URL=publicConfig.telegramUrl;
- if(publicConfig.whatsappUrl)WHATSAPP_URL=publicConfig.whatsappUrl;
- const fb=document.getElementById('facebook-tile');if(fb)fb.style.display=publicConfig.facebookUrl?'':'none';
- const walletNotice=document.getElementById('wallet-notice');
- const hasNotice=!!(publicConfig.notice&&String(publicConfig.notice).trim());
- if(walletNotice)walletNotice.style.display=hasNotice?'block':'none';
- setText('wallet-notice-title',publicConfig.noticeTitle||'নোটিশ');
- setText('wallet-notice-text',hasNotice?publicConfig.notice:'');
-}
-function applyAccountInfo(result,user){applyReferralStats(result);applyProfile(result,user);applyPublicConfig(result.config);}
-function openExternal(url){if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else window.open(url,'_blank','noopener,noreferrer');}
-function openFacebook(){if(publicConfig.facebookUrl)openExternal(publicConfig.facebookUrl);}
-function showNotice(){
- if(!publicConfig.notice){toast('কোনো নতুন নোটিফিকেশন নেই');return;}
- setText('notice-title',publicConfig.noticeTitle||'নোটিফিকেশন');setText('notice-text',publicConfig.notice);
- document.getElementById('notice-modal')?.classList.add('show');
-}
-function openNameModal(){
- if(!window.Telegram?.WebApp?.initData){toast('Telegram Mini App থেকে খুলুন');return;}
- document.getElementById('name-modal')?.classList.add('show');setTimeout(()=>document.getElementById('name-input')?.focus(),50);
-}
-function closeNameModal(){document.getElementById('name-modal')?.classList.remove('show');}
-let nameSaving=false;
-async function saveCustomName(){
- if(nameSaving)return;
- const input=document.getElementById('name-input'),button=document.getElementById('name-save'),tg=window.Telegram&&window.Telegram.WebApp;
- const name=(input?.value||'').replace(/\s+/g,' ').trim();
- if(name.length<2||name.length>40||/[<>]/.test(name)){toast('নাম ২–৪০ অক্ষরের হতে হবে');return;}
- if(!tg?.initData){toast('Telegram Mini App থেকে আবার খুলুন');return;}
- nameSaving=true;if(button)button.disabled=true;
- try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/profile/name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,name}),cache:'no-store'});
-  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.code||'NAME_SAVE_FAILED');
-  applyProfile({customName:result.name},tg.initDataUnsafe?.user);closeNameModal();toast('নাম পরিবর্তন হয়েছে');
- }catch(error){toast(error?.message==='INVALID_NAME'?'নামটি গ্রহণযোগ্য নয়':'নাম সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');}
- finally{nameSaving=false;if(button)button.disabled=false;}
-}
-let overviewBusy=false;
-async function fetchWalletOverview(){
- const tg=window.Telegram&&window.Telegram.WebApp;if(!tg?.initData)return null;
- const response=await fetch(TELEGRAM_AUTH_WORKER+'/wallet/overview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
- const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'OVERVIEW_FAILED');
- return data;
-}
-async function fetchPublicConfig(){
- const response=await fetch(TELEGRAM_AUTH_WORKER+'/public/config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});
- const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'PUBLIC_CONFIG_FAILED');
- applyPublicConfig(data.config);return data.config;
-}
-async function loadWalletOverview(){
- if(overviewBusy)return;overviewBusy=true;
- try{await fetchPublicConfig();}catch(error){console.warn('Public config load failed:',error?.message||'unknown');}
- try{
-  const data=await fetchWalletOverview();if(!data)return;
-  renderAccountBalance(data.balance);applyReferralStats(data);
-  // Public notice is fetched separately from /public/config. Do not let a
-  // failed/empty optional config read in /wallet/overview erase that result.
-  setText('wallet-today',money(data.today));setText('wallet-yesterday',money(data.yesterday));
- }catch(error){console.warn('Wallet overview failed:',error?.message||'unknown');}
- finally{overviewBusy=false;}
-}
-const HISTORY_STATUS={pending:['যাচাইয়ের অপেক্ষায়','#b7791f'],paid:['পরিশোধিত','#16834b'],approved:['জমা সফল','#16834b'],rejected:['বাতিল / টাকা ফেরত','#c43d4b'],failed:['ব্যর্থ','#c43d4b']};
-const HISTORY_LABEL={deposit:'Deposit · জমা',withdrawal:'Withdrawal · উত্তোলন',ad:'বিজ্ঞাপন আয়',spin:'Spin আয়',task:'Micro Job আয়',referral:'Referral Bonus',refund:'Withdrawal Refund',adjustment:'Admin Balance Adjustment'};
-function renderHistory(items,rootId='history-list',emptyText='এখনো কোনো জমা বা উত্তোলনের রেকর্ড নেই।'){
- const root=document.getElementById(rootId);if(!root)return;
- if(!items.length){root.innerHTML='<div class="empty-state" style="text-align:center;padding:22px;color:#718096">'+emptyText+'</div>';return;}
- root.innerHTML=items.map(item=>{
-  const st=HISTORY_STATUS[item.status]||HISTORY_STATUS.pending;
-  const title=item.type?HISTORY_LABEL[item.type]||'লেনদেন':(item.method==='nagad'?'Nagad':'bKash');
-  const amount=item.amount??item.payoutAmount;
-  const when=item.createdAt?new Date(item.createdAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-  const account=item.account?' · '+escapeTaskHtml(item.account):'';
-  const detail=item.type==='withdrawal'?'উত্তোলন':item.type==='deposit'?'জমা':item.type==='adjustment'?'অ্যাডমিন ব্যালেন্স সমন্বয়':item.type?'আয়ের উৎস':'ব্যালেন্স থেকে কাটা '+money(item.debitAmount);
-  return '<div class="history-row"><div class="h-top"><span>'+title+account+'</span><span>'+money(amount)+'</span></div><div class="h-sub">'+escapeTaskHtml(when)+(detail?' · '+detail:'')+'</div><div class="h-status" style="color:'+st[1]+'">'+st[0]+'</div>'+(item.reference?'<div class="h-sub">রেফারেন্স: '+escapeTaskHtml(item.reference)+'</div>':'')+(item.reason?'<div class="h-sub">কারণ: '+escapeTaskHtml(item.reason)+'</div>':'')+'</div>';
- }).join('');
-}
-async function loadHistory(){
- const root=document.getElementById('history-list');
- if(!window.Telegram?.WebApp?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে ইতিহাস দেখা যাবে।</p>';return;}
- if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p>';
- try{
-  const data=await fetchWalletOverview();renderAccountBalance(data.balance);applyReferralStats(data);
-  const items=[...(data.deposits||[]).map(item=>({...item,type:'deposit'})),...(data.withdrawals||[]).map(item=>({...item,type:'withdrawal',amount:item.payoutAmount}))].sort((a,b)=>b.createdAt-a.createdAt);
-  renderHistory(items);
- }catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">ইতিহাস লোড হয়নি। আবার চেষ্টা করুন।</p>';}
-}
-async function loadCollectionHistory(){
- const root=document.getElementById('collection-history-list');
- if(!window.Telegram?.WebApp?.initData){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">Telegram Mini App থেকে খুললে ইতিহাস দেখা যাবে।</p>';return;}
- if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#718096">লোড হচ্ছে…</p>';
- try{const data=await fetchWalletOverview();renderAccountBalance(data.balance);applyReferralStats(data);renderHistory(data.collectionHistory||[],'collection-history-list','এখনো কোনো আয়ের বা লেনদেনের রেকর্ড নেই。');}
- catch(error){if(root)root.innerHTML='<p style="text-align:center;padding:22px;color:#c04a56">ইতিহাস লোড হয়নি। আবার চেষ্টা করুন।</p>';}
-}
-
-
-restoreTelegramAccount();
-loadDailySpinStatus();
-
-let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
-let adsBusy=false,adsStatus={active:false,rewardMinor:100,dailyLimit:50,used:0,earnedMinor:0};
-function renderAdsStatus(data){
- adsStatus={...adsStatus,...data};
- const remaining=Math.max(0,(Number(data.dailyLimit)||50)-(Number(data.used)||0));
- const left=document.getElementById('ads-remaining'),rate=document.getElementById('ads-rate'),earned=document.getElementById('ads-earned');
- if(left)left.textContent=(data.used||0)+'/'+(data.dailyLimit||50);
- if(rate)rate.textContent='৳'+((data.rewardMinor||100)/100).toFixed(2);
- if(earned)earned.textContent='৳'+((data.earnedMinor||0)/100).toFixed(2);
- const list=document.getElementById('ad-list');if(!list)return;
- const label=!data.active?'বিজ্ঞাপন আপাতত বন্ধ আছে':remaining<=0?'আজকের বিজ্ঞাপনের সীমা শেষ':'যাচাইকৃত বিজ্ঞাপনে ৳'+((data.rewardMinor||100)/100).toFixed(2)+' পাবেন';
- list.innerHTML='<div class="ad-row"><div class="globe">▶</div><div class="ad-info"><strong>Monetag Rewarded Ad</strong><span>'+label+'</span></div><button class="earn-btn" type="button" '+(!data.active||remaining<=0||adsBusy?'disabled':'')+'>'+(adsBusy?'অপেক্ষা করুন…':'বিজ্ঞাপন দেখুন')+'</button></div><p style="font-size:12px;color:#8b93a7;text-align:center;margin:12px 4px">শুধু Monetag-এর যাচাইকৃত বিজ্ঞাপনের জন্যই মূল Wallet-এ টাকা যোগ হবে।</p>';
- const button=list.querySelector('button');if(button)button.addEventListener('click',watchMonetagAd);
-}
-async function refreshAdsStatus(ymid=null){
- const tg=window.Telegram&&window.Telegram.WebApp;if(!tg?.initData)return;
- try{
-  const response=await fetch(TELEGRAM_AUTH_WORKER+'/ads/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...(ymid?{ymid}:{})}),cache:'no-store'});
-  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.code||'ADS_STATUS_FAILED');
-  if(typeof data.earnedMinor!=='number')data.earnedMinor=0;
-  renderAdsStatus(data);if(typeof data.balance==='number')renderAccountBalance(data.balance);
-  return data;
- }catch(error){const list=document.getElementById('ad-list');if(list)list.innerHTML='<p style="text-align:center;color:#d97757;padding:18px">বিজ্ঞাপনের তথ্য লোড হয়নি। আবার চেষ্টা করুন।</p>';console.warn('Ads status failed:',error?.message||'unknown');}
-}
-async function watchMonetagAd(){
- if(adsBusy)return;
- const tg=window.Telegram&&window.Telegram.WebApp;
- if(!tg?.initData){toast('Telegram Mini App থেকে বিজ্ঞাপন দেখুন');return;}
- if(typeof window.show_12051888!=='function'){toast('বিজ্ঞাপনের SDK লোড হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');return;}
- if(!adsStatus.active){toast('বিজ্ঞাপন আপাতত বন্ধ আছে');return;}
- if(Number(adsStatus.used)>=Number(adsStatus.dailyLimit)){toast('আজকের বিজ্ঞাপন দেখার সীমা শেষ');return;}
- adsBusy=true;renderAdsStatus(adsStatus);
- try{
-  const create=await fetch(TELEGRAM_AUTH_WORKER+'/ads/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
-  const session=await create.json();if(!create.ok||!session.ok)throw new Error(session.code||'AD_SESSION_FAILED');
-  const result=await window.show_12051888({ymid:session.ymid,requestVar:'daily_reward'});
-  if(result?.reward_event_type!=='valued'){toast('এই বিজ্ঞাপনের জন্য Monetag পুরস্কার নিশ্চিত করেনি।');await refreshAdsStatus();return;}
-  toast('বিজ্ঞাপন যাচাই হয়েছে। Wallet আপডেট হচ্ছে…');
-  for(let attempt=0;attempt<15;attempt++){
-   await new Promise(resolve=>setTimeout(resolve,1000));
-   const status=await refreshAdsStatus(session.ymid);
-   if(status?.sessionStatus==='credited'){toast('অভিনন্দন! ৳'+(session.rewardMinor/100).toFixed(2)+' আপনার Wallet-এ যোগ হয়েছে।');return;}
-  }
-  toast('বিজ্ঞাপন যাচাই হয়েছে; সার্ভার পোস্টব্যাক এলে টাকা স্বয়ংক্রিয়ভাবে যোগ হবে।');
- }catch(error){
-  const messages={DAILY_AD_LIMIT:'আজকের বিজ্ঞাপনের সীমা শেষ।',ADS_DISABLED:'বিজ্ঞাপন আপাতত বন্ধ আছে।',EMPTY_FEED:'এখন কোনো বিজ্ঞাপন পাওয়া যাচ্ছে না।',TIMEOUT:'বিজ্ঞাপন লোড হতে সময় লাগছে।'};
-  toast(messages[error?.message]||'বিজ্ঞাপন দেখানো যায়নি। পরে আবার চেষ্টা করুন।');
- }finally{adsBusy=false;await refreshAdsStatus();}
-}
-</script>
+<script src="assets/app.js"></script>
 <script src='//libtl.com/sdk.js' data-zone='12051888' data-sdk='show_12051888'></script>
 </body></html>
