@@ -614,7 +614,7 @@ async function loadWalletOverview(){
  finally{overviewBusy=false;}
 }
 const HISTORY_STATUS={pending:['যাচাইয়ের অপেক্ষায়','#b7791f'],paid:['পরিশোধিত','#16834b'],approved:['জমা সফল','#16834b'],rejected:['বাতিল / টাকা ফেরত','#c43d4b'],failed:['ব্যর্থ','#c43d4b']};
-const HISTORY_LABEL={deposit:'Deposit · জমা',withdrawal:'Withdrawal · উত্তোলন',ad:'বিজ্ঞাপন আয়',spin:'Spin আয়',task:'Micro Job আয়',referral:'Referral Bonus',refund:'Withdrawal Refund'};
+const HISTORY_LABEL={deposit:'Deposit · জমা',withdrawal:'Withdrawal · উত্তোলন',ad:'বিজ্ঞাপন আয়',spin:'Spin আয়',task:'Micro Job আয়',referral:'Referral Bonus',refund:'Withdrawal Refund',adjustment:'Admin Balance Adjustment'};
 function renderHistory(items,rootId='history-list',emptyText='এখনো কোনো জমা বা উত্তোলনের রেকর্ড নেই।'){
  const root=document.getElementById(rootId);if(!root)return;
  if(!items.length){root.innerHTML='<div class="empty-state" style="text-align:center;padding:22px;color:#718096">'+emptyText+'</div>';return;}
@@ -624,7 +624,7 @@ function renderHistory(items,rootId='history-list',emptyText='এখনো ক�
   const amount=item.amount??item.payoutAmount;
   const when=item.createdAt?new Date(item.createdAt).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   const account=item.account?' · '+escapeTaskHtml(item.account):'';
-  const detail=item.type==='withdrawal'?'উত্তোলন':item.type==='deposit'?'জমা':item.type?'আয়ের উৎস':'ব্যালেন্স থেকে কাটা '+money(item.debitAmount);
+  const detail=item.type==='withdrawal'?'উত্তোলন':item.type==='deposit'?'জমা':item.type==='adjustment'?'অ্যাডমিন ব্যালেন্স সমন্বয়':item.type?'আয়ের উৎস':'ব্যালেন্স থেকে কাটা '+money(item.debitAmount);
   return '<div class="history-row"><div class="h-top"><span>'+title+account+'</span><span>'+money(amount)+'</span></div><div class="h-sub">'+escapeTaskHtml(when)+(detail?' · '+detail:'')+'</div><div class="h-status" style="color:'+st[1]+'">'+st[0]+'</div>'+(item.reference?'<div class="h-sub">রেফারেন্স: '+escapeTaskHtml(item.reference)+'</div>':'')+(item.reason?'<div class="h-sub">কারণ: '+escapeTaskHtml(item.reason)+'</div>':'')+'</div>';
  }).join('');
 }
