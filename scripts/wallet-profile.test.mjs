@@ -61,6 +61,12 @@ test('collection history combines all supported user earning and transaction led
  user.taskRewardLedger.t2={amount:5,creditedAt:now-4000};
  user.referralCreditLedger.join_y={amount:10,creditedAt:now-3000};
  user.withdrawalRefunds={wd1:{amount:220,refundedAt:now-2000}};
+ s.db.balanceAudit={
+  adj1:{uid:'U1',amount:25,reason:'Manual correction',status:'applied',createdAt:now-1000,appliedAt:now-900},
+  adj2:{uid:'U1',amount:-5,reason:'Correction',status:'applied',createdAt:now-800,appliedAt:now-700},
+  adj3:{uid:'OTHER',amount:90,reason:'Other user',status:'applied',createdAt:now-600,appliedAt:now-500},
+  adj4:{uid:'U1',amount:40,reason:'Rejected',status:'rejected',createdAt:now-400}
+ };
  const o=await walletOverview(s,'U1',now);
  const types=o.collectionHistory.map(x=>x.type);
  assert.ok(types.includes('deposit'));
@@ -70,6 +76,9 @@ test('collection history combines all supported user earning and transaction led
  assert.ok(types.includes('task'));
  assert.ok(types.includes('referral'));
  assert.ok(types.includes('refund'));
+ assert.equal(o.collectionHistory.filter(x=>x.type==='adjustment').length,2);
+ assert.equal(o.collectionHistory.find(x=>x.id==='adj2').amount,-5);
+ assert.equal(o.collectionHistory.some(x=>x.id==='adj3'||x.id==='adj4'),false);
  assert.equal(o.collectionHistory.filter(x=>x.id==='dep1'&&x.type==='deposit').length,1);
  assert.equal(o.collectionHistory.find(x=>x.id==='legacy'&&x.type==='deposit').amount,50);
  assert.deepEqual(o.collectionHistory.map(x=>x.createdAt),[...o.collectionHistory.map(x=>x.createdAt)].sort((a,b)=>b-a));
