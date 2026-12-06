@@ -569,10 +569,34 @@ export async function listWithdrawalHistory(store,uid){
  let node;
  try{node=await store.query('withdrawals',{orderBy:'"uid"',equalTo:JSON.stringify(uid),limitToLast:'50'});}
  catch(_){node=await store.query('withdrawals',{orderBy:'"$key"',limitToLast:'500'});}
- return Object.entries(plainObject(node))
-  .filter(([,d])=>d&&typeof d==='object'&&d.uid===uid)
+ return Object.entries(plainObject(node)).filter(([,d])=>d&&typeof d==='object'&&d.uid===uid)
   .map(([id,d])=>({id,status:['reviewing_rejected','processing'].includes(d.status)?'pending':String(d.status||'pending'),method:d.method==='nagad'?'nagad':'bkash',account:maskAccount(d.accountNumber),debitAmount:finiteNum(d.debitAmount),payoutAmount:finiteNum(d.payoutAmount),createdAt:finiteNum(d.createdAt),reference:d.status==='paid'&&typeof d.payoutReference==='string'?d.payoutReference.slice(0,100):'',reason:d.status==='rejected'&&typeof d.rejectionReason==='string'?d.rejectionReason.slice(0,200):''}))
   .sort((a,b)=>b.createdAt-a.createdAt).slice(0,20);
+}
+export async function listDepositHistory(store,uid){
+ let node;
+ try{node=await store.query('walletDeposits',{orderBy:'"uid"',equalTo:JSON.stringify(uid),limitToLast:'50'});}
+ catch(_){node=await store.query('walletDeposits',{orderBy:'"$key"',limitToLast:'500'});}
+ return Object.entries(plainObject(node)).filter(([,d])=>d&&typeof d==='object'&&d.uid===uid)
+  .map(([id,d])=>({id,status:['reviewing','processing'].includes(d.status)?'pending':String(d.status||'pending'),method:'bKash',account:maskAccount(d.senderNumber),amount:finiteNum(d.amount),createdAt:finiteNum(d.createdAt),reference:typeof d.trxId==='string'?d.trxId.slice(0,100):'',reason:d.status==='rejected'&&typeof d.rejectionReason==='string'?d.rejectionReason.slice(0,200):''}))
+  .sort((a,b)=>b.createdAt-a.createdAt).slice(0,20);
+}
+export function buildCollectionHistory(user,deposits,withdrawals){
+ const rows=[],seen=new Set();
+ const add=(id,type,amount,createdAt,status='paid',details='')=>{
+  const key=type+':'+String(id);if(seen.has(key)||!Number.isFinite(Number(amount))||Number(amount)<=0)return;
+  seen.add(key);rows.push({id:String(id),type,amount:Number(Number(amount).toFixed(2)),createdAt:finiteNum(createdAt),status,details:String(details||'').slice(0,100)});
+ };
+ for(const d of deposits)add(d.id,'deposit',d.amount,d.createdAt,d.status,d.reference);
+ for(const w of withdrawals)add(w.id,'withdrawal',w.payoutAmount||w.debitAmount,w.createdAt,w.status,w.reference||w.reason);
+ const depositIds=new Set(deposits.map(d=>String(d.id)));
+ for(const [id,e] of Object.entries(plainObject(user.paymentReviewLedger)))if(plainObject(e).kind==='deposits'&&!depositIds.has(String(id)))add(id,'deposit',e.amount,e.creditedAt,'paid');
+ for(const [id,e] of Object.entries(plainObject(user.adRewards)))add(id,'ad',finiteNum(e.amountMinor)/100,e.createdAt,'paid');
+ for(const [day,e] of Object.entries(plainObject(user.spinClaims)))add('spin-'+day,'spin',e.amount,e.claimedAt||((Number(day)*86400000)-21600000),'paid');
+ for(const [id,e] of Object.entries(plainObject(user.taskRewardLedger)))add(id,'task',e.amount,e.creditedAt,'paid');
+ for(const [id,e] of Object.entries(plainObject(user.referralCreditLedger)))add(id,'referral',e.amount,e.creditedAt,'paid');
+ for(const [id,e] of Object.entries(plainObject(user.withdrawalRefunds)))add(id,'refund',e.amount,e.refundedAt,'paid');
+ return rows.sort((a,b)=>b.createdAt-a.createdAt).slice(0,100);
 }
 export async function walletOverview(store,uid,now=Date.now()){
  const user=await store.get('users/'+uid);
@@ -580,9 +604,11 @@ export async function walletOverview(store,uid,now=Date.now()){
  const balance=Number(user.balance);
  if(!Number.isFinite(balance)||balance<0)fail('BALANCE_NOT_FOUND',404);
  const referral=await readReferralStatus(store,uid),day=dhakaDay(now);
- let withdrawals=[];
- try{withdrawals=await listWithdrawalHistory(store,uid);}catch(_){withdrawals=[];}
- return {ok:true,balance,...referral,today:earningsForDay(user,day),yesterday:earningsForDay(user,day-1),withdrawals,config:await readPublicConfig(store)};
+ let withdrawals=[],deposits=[];
+ try{withdrawals=await listWithdrawalHistory(store,uid);}catch(_){}
+ try{deposits=await listDepositHistory(store,uid);}catch(_){}
+ const collectionHistory=buildCollectionHistory(user,deposits,withdrawals);
+ return {ok:true,balance,...referral,today:earningsForDay(user,day),yesterday:earningsForDay(user,day-1),deposits,withdrawals,collectionHistory,config:await readPublicConfig(store)};
 }
 export async function setCustomName(store,uid,raw){
  const name=typeof raw==='string'?raw.replace(/\s+/g,' ').trim():'';
