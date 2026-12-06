@@ -23,7 +23,9 @@ export async function verifyTelegram(raw,botToken,now=Math.floor(Date.now()/1000
 }
 let keyCache=null,oauthCache=null,jwkCache=null;
 export function serviceAccount(env){
- let sa;try{sa=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||'');}catch(_){fail('SETUP_REQUIRED',503);}
+ // Support both the canonical binding and the project-specific secret name used by older Worker setups.
+ const raw=env.FIREBASE_SERVICE_ACCOUNT||env.FIREBASE_SERVICE_ACCOUNT_REWARD_HUB_BD||'';
+ let sa;try{sa=JSON.parse(raw);}catch(_){fail('SETUP_REQUIRED',503);}
  if(sa.project_id!==PROJECT||typeof sa.client_email!=='string'||!sa.client_email.endsWith('.iam.gserviceaccount.com')||typeof sa.private_key!=='string'||!sa.private_key.includes('BEGIN PRIVATE KEY'))fail('SETUP_REQUIRED',503);
  return sa;
 }
