@@ -5,6 +5,7 @@ on:
     paths:
       - 'workers/telegram-auth.mjs'
       - 'workers/admin-rtdb.mjs'
+      - 'package.json'
       - '.github/workflows/deploy-telegram-auth-worker.yml'
 
 permissions:
@@ -16,8 +17,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Validate Worker syntax
-        run: node --check workers/telegram-auth.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run checks and tests (the Worker is deployed only if they pass)
+        run: |
+          npm run check
+          npm test
       - name: Deploy Worker while preserving existing Worker secrets and variables
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
